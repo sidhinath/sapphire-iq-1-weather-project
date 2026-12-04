@@ -398,6 +398,7 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
+        justifyContent: 'space-between',
         p: { xs: 2.75, sm: 3.5 },
         borderRadius: '28px',
         background: 'rgba(20, 16, 52, 0.78)',
@@ -564,13 +565,17 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
               key={metric.label}
               className="bento-metric-tile"
               sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: '10px',
                 borderRadius: '20px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                padding: '16px',
+                padding: '16px 18px',
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1.25} mb={1}>
+              <Stack direction="row" alignItems="center" spacing={1.25}>
                 <Box
                   sx={{
                     width: 34,
@@ -606,7 +611,7 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
                   fontWeight: 700,
                   fontSize: { xs: '1.35rem', sm: '1.55rem' },
                   lineHeight: 1.2,
-                  pl: 0.25,
+                  m: 0,
                 }}
               >
                 {metric.value}

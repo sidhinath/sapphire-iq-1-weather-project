@@ -100,10 +100,9 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
         elevation={0}
         className="bento-companion-card"
         sx={{
-          flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
+          gap: 2,
           p: { xs: 2.5, sm: 3 },
           borderRadius: '24px',
           background: 'rgba(20, 16, 52, 0.78)',
@@ -114,7 +113,7 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
           color: '#FFFFFF',
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+        <Stack direction="row" alignItems="center" spacing={1}>
           <ScheduleRoundedIcon sx={{ fontSize: 19, color: '#C4B5FD' }} />
           <Typography
             variant="subtitle1"
@@ -191,7 +190,7 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
       {/* Card 2: Sun & Atmosphere Card */}
       <Paper
         elevation={0}
-        className="bento-companion-card"
+        className="bento-companion-card bento-companion-card--grow"
         sx={{
           flex: 1,
           display: 'flex',
@@ -231,13 +230,17 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
               key={tile.label}
               className="bento-metric-tile"
               sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: '10px',
                 borderRadius: '20px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                padding: '16px',
+                padding: '16px 18px',
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1.25} mb={1}>
+              <Stack direction="row" alignItems="center" spacing={1.25}>
                 <Box
                   sx={{
                     width: 34,
@@ -273,7 +276,7 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
                   fontWeight: 700,
                   fontSize: { xs: '1.15rem', sm: '1.35rem' },
                   lineHeight: 1.2,
-                  pl: 0.25,
+                  m: 0,
                 }}
               >
                 {tile.value}
