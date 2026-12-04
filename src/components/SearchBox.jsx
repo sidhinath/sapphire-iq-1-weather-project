@@ -56,13 +56,32 @@ function SearchBox({
     };
   }, [trimmedCity]);
 
-  const fetchAndSubmitWeather = async (target) => {
+  const fetchAndSubmitWeather = async (target, { allowFuzzyFallback = false } = {}) => {
     const labelForError =
       typeof target === 'object' ? target.label || target.name : target;
 
     onError?.(null);
     setIsLoading(true);
-    const result = await getWeatherInfo(target);
+    let result = await getWeatherInfo(target);
+    let correctedFrom = '';
+
+    // Auto-resolve misspelled direct submissions via fuzzy Geocoding fallback on 404
+    if (result.status === 404 && allowFuzzyFallback && typeof target === 'string') {
+      const fuzzyMatches = await getCitySuggestions(target);
+      if (fuzzyMatches.length > 0) {
+        const bestMatch = fuzzyMatches[0];
+        const fallbackResult = await getWeatherInfo(bestMatch);
+        if (fallbackResult.data) {
+          result = fallbackResult;
+          if (
+            fallbackResult.data.city?.toLowerCase() !== target.trim().toLowerCase()
+          ) {
+            correctedFrom = target.trim();
+          }
+        }
+      }
+    }
+
     setIsLoading(false);
 
     if (result.error || !result.data) {
@@ -77,7 +96,10 @@ function SearchBox({
     setCity('');
     setOptions([]);
     setHasSubmitted(false);
-    (updateInfo ?? onSearch)?.(result.data);
+    (updateInfo ?? onSearch)?.(
+      result.data,
+      correctedFrom ? { correctedFrom } : undefined
+    );
   };
 
   const handleInputChange = (_event, newInputValue, reason) => {
@@ -103,7 +125,7 @@ function SearchBox({
 
     const cleaned = selectedOption.trim();
     if (cleaned.length >= 2) {
-      await fetchAndSubmitWeather(cleaned);
+      await fetchAndSubmitWeather(cleaned, { allowFuzzyFallback: true });
     }
   };
 
@@ -115,7 +137,7 @@ function SearchBox({
       return;
     }
 
-    await fetchAndSubmitWeather(trimmedCity);
+    await fetchAndSubmitWeather(trimmedCity, { allowFuzzyFallback: true });
   };
 
   return (

@@ -20,14 +20,29 @@ function WeatherApp() {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [correctionNote, setCorrectionNote] = useState('');
   const [isFahrenheit, setIsFahrenheit] = useState(false);
 
   const unit = isFahrenheit ? 'F' : 'C';
 
-  const updateInfo = useCallback((newInfo) => {
+  const updateInfo = useCallback((newInfo, meta = {}) => {
     setWeatherInfo(newInfo);
     setLastUpdated(new Date());
     setApiError(null);
+    if (meta?.correctedFrom) {
+      setCorrectionNote(
+        `Showing weather for ${newInfo.city} (corrected from "${meta.correctedFrom}")`
+      );
+    } else {
+      setCorrectionNote('');
+    }
+  }, []);
+
+  const handleSearchError = useCallback((errorObj) => {
+    setApiError(errorObj);
+    if (errorObj) {
+      setCorrectionNote('');
+    }
   }, []);
 
   useEffect(() => {
@@ -70,39 +85,45 @@ function WeatherApp() {
 
   return (
     <Stack spacing={3} alignItems="center" sx={{ width: '100%' }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        alignItems={{ xs: 'center', sm: 'center' }}
-        justifyContent="space-between"
-        spacing={2}
-        sx={{ width: '100%' }}
-      >
-        <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
+      <Box component="header" className="weather-header">
+        <Box className="weather-header-spacer" aria-hidden="true" />
+
+        <Box className="weather-header-title-group">
           <Typography
             variant="h3"
             component="h1"
+            className="weather-gradient-title"
             sx={{
+              fontSize: { xs: '2rem', sm: '2.25rem' },
               fontWeight: 800,
-              letterSpacing: '-0.02em',
-              color: '#ffffff',
+              letterSpacing: '-0.5px',
+              background:
+                'linear-gradient(90deg, #FFFFFF 0%, #E9D5FF 70%, #C084FC 100%)',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              color: 'transparent',
+              filter: 'drop-shadow(0 2px 14px rgba(192, 132, 252, 0.35))',
             }}
           >
             Weather Forecast
           </Typography>
           <Typography
             variant="body1"
+            className="weather-tagline"
             sx={{
-              mt: 0.5,
-              fontSize: '0.95rem',
-              color: '#E9D5FF',
-              opacity: 0.9,
+              mt: 0.75,
+              color: '#C4B5FD',
+              fontSize: { xs: '0.95rem', sm: '1rem' },
+              fontWeight: 500,
+              lineHeight: 1.5,
             }}
           >
-            Dark Purple Glassmorphism UI
+            Real-Time Global Climate &amp; Forecast
           </Typography>
         </Box>
 
-        <Box className="unit-toggle-pill">
+        <Box className="unit-toggle-pill weather-header-toggle">
           <Typography
             variant="body2"
             sx={{
@@ -154,9 +175,33 @@ function WeatherApp() {
             °F
           </Typography>
         </Box>
-      </Stack>
+      </Box>
 
-      <SearchBox updateInfo={updateInfo} onError={setApiError} />
+      <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
+
+      {correctionNote && (
+        <Alert
+          severity="info"
+          onClose={() => setCorrectionNote('')}
+          sx={{
+            width: '100%',
+            borderRadius: '16px',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            border: '1px solid rgba(56, 189, 248, 0.35)',
+            color: '#E0F2FE',
+            '& .MuiAlert-icon': {
+              color: '#38BDF8',
+            },
+            '& .MuiAlert-action .MuiIconButton-root': {
+              color: 'rgba(224, 242, 254, 0.8)',
+            },
+          }}
+        >
+          {correctionNote}
+        </Alert>
+      )}
 
       {apiError && (
         <Alert
