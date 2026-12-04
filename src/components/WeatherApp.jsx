@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Box,
-  Chip,
   CircularProgress,
   Stack,
   Switch,
@@ -16,21 +15,12 @@ import SearchBox from './SearchBox';
 import { getForecastInfo, getWeatherInfo } from '../utils/weatherApi';
 
 const DEFAULT_CITY = 'New Delhi';
-const QUICK_CITIES = [
-  'New Delhi',
-  'Ghaziabad',
-  'Greater Noida',
-  'Mumbai',
-  'Bengaluru',
-  'London',
-];
 
 function WeatherApp() {
   const [weatherInfo, setWeatherInfo] = useState(null);
   const [forecast, setForecast] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [isQuickLoading, setIsQuickLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
   const [correctionNote, setCorrectionNote] = useState('');
   const [isFahrenheit, setIsFahrenheit] = useState(false);
@@ -59,31 +49,6 @@ function WeatherApp() {
       setCorrectionNote('');
     }
   }, []);
-
-  const handleQuickCitySelect = async (cityName) => {
-    if (isQuickLoading) {
-      return;
-    }
-    setApiError(null);
-    setCorrectionNote('');
-    setIsQuickLoading(true);
-    const [weatherResult, forecastData] = await Promise.all([
-      getWeatherInfo(cityName),
-      getForecastInfo(cityName),
-    ]);
-    setIsQuickLoading(false);
-
-    if (weatherResult.data) {
-      updateInfo(weatherResult.data, { forecast: forecastData });
-    } else {
-      handleSearchError({
-        status: weatherResult.status,
-        message:
-          weatherResult.error || `Unable to load weather for ${cityName}.`,
-        city: cityName,
-      });
-    }
-  };
 
   useEffect(() => {
     let isMounted = true;
@@ -268,65 +233,10 @@ function WeatherApp() {
         </Box>
       </Box>
 
-      {/* Search Bar & Quick-Select City Chips */}
-      <Stack spacing={1.75} alignItems="center" sx={{ width: '100%' }}>
-        <Box sx={{ width: '100%', maxWidth: '100%' }}>
-          <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
-        </Box>
-
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: 1,
-            width: '100%',
-          }}
-        >
-          {QUICK_CITIES.map((chipCity) => {
-            const isActive =
-              weatherInfo?.city?.toLowerCase() === chipCity.toLowerCase();
-            return (
-              <Chip
-                key={chipCity}
-                label={chipCity}
-                clickable
-                disabled={isQuickLoading}
-                onClick={() => handleQuickCitySelect(chipCity)}
-                className={`quick-city-chip${isActive ? ' quick-city-chip--active' : ''}`}
-                sx={{
-                  borderRadius: '999px',
-                  px: 0.75,
-                  height: 34,
-                  fontSize: '0.85rem',
-                  fontWeight: isActive ? 600 : 500,
-                  color: isActive ? '#FFFFFF' : '#E9D5FF',
-                  backgroundColor: isActive
-                    ? 'rgba(168, 85, 247, 0.32)'
-                    : 'rgba(255, 255, 255, 0.06)',
-                  backdropFilter: 'blur(16px)',
-                  WebkitBackdropFilter: 'blur(16px)',
-                  border: isActive
-                    ? '1px solid #A855F7'
-                    : '1px solid rgba(216, 180, 254, 0.22)',
-                  boxShadow: isActive
-                    ? '0 0 16px rgba(168, 85, 247, 0.32)'
-                    : 'none',
-                  transition:
-                    'background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease',
-                  '&:hover': {
-                    backgroundColor: isActive
-                      ? 'rgba(168, 85, 247, 0.4)'
-                      : 'rgba(168, 85, 247, 0.18)',
-                    borderColor: 'rgba(192, 132, 252, 0.55)',
-                    transform: 'translateY(-1px)',
-                  },
-                }}
-              />
-            );
-          })}
-        </Box>
-      </Stack>
+      {/* Search Bar */}
+      <Box sx={{ width: '100%', maxWidth: '100%' }}>
+        <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
+      </Box>
 
       {correctionNote && (
         <Alert
