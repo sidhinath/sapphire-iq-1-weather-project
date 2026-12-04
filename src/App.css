@@ -1,0 +1,22 @@
+.unit-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 12px;
+  height: fit-content;
+  width: fit-content;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(216, 180, 254, 0.35);
+  flex-shrink: 0;
+}
+
+.last-updated-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #E9D5FF;
+  font-size: 14px;
+}
