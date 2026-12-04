@@ -8,20 +8,27 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
 A fast, responsive weather dashboard built with React, Vite, Material UI, and the OpenWeatherMap REST API.
-Designed with a frosted Dark Purple Glassmorphism interface, dynamic condition-based glows, and instant °C / °F conversion.
+Designed with a frosted Dark Purple Glassmorphism interface, cinematic animated sky scenes, and instant °C / °F conversion.
 
 **Live Demo:** [sapphire-iq-1-weather-project.vercel.app](https://sapphire-iq-1-weather-project.vercel.app/)
 
 ---
 
+## Problem Statement & Solution
+
+- **Problem**: Traditional weather apps often fail abruptly with `404` errors on minor city typos, show sunrise/sunset times skewed to the user's browser timezone instead of the searched city, and leave wide desktop viewports feeling sparse or cluttered.
+- **Solution**: **Weather Forecast** pairs debounced OpenWeatherMap Geocoding autocomplete with Damerau-Levenshtein fuzzy spell-correction to resolve misspelled cities automatically, uses UTC timezone-offset math (`timeZone: 'UTC'`) for accurate local city times, and presents live conditions alongside companion forecast and atmospheric insights in a balanced 2-column Bento Glass Dashboard.
+
+---
+
 ## Key Features
 
-- **Real-Time City Weather Search**: Queries OpenWeatherMap for live temperature, feels-like, min/max temperatures, humidity, wind speed, and weather conditions, automatically loading **New Delhi** on mount.
-- **Controlled Input & Validation**: Frosted-glass pill search bar bound to React `useState` with `event.preventDefault()`, whitespace-only blocking, and inline helper text for city names shorter than 2 characters.
-- **°C / °F Unit Toggle**: Compact header pill `Switch` that instantaneously converts hero, Feels Like, and Min/Max temperatures between Celsius and Fahrenheit.
-- **Dynamic Icons & Frost Theme**: Displays condition-matched Material UI icons (`WbSunny`, `AcUnit`, `Thunderstorm`, `Umbrella`, `Cloud`) with subtle card glow effects—including a dedicated icy frost glass theme when `temp <= 0°C`, coral-red highlights above `30°C`, and icy cyan below `10°C`.
-- **404 & Network Error Alerts**: Dismissible glassmorphic Material UI `Alert` banner for `404 City Not Found` and API/network errors so invalid searches never crash the app.
-- **Lifting State Up Architecture**: Centralizes weather state, `updateInfo` callback, and the **Last Updated** timestamp inside `WeatherApp.jsx` for clean unidirectional data flow.
+- **2-Column Bento Glass Dashboard**: Equal-height responsive Bento layout (`1.15fr 1fr` on desktop, single-column stack on mobile) featuring a split hero weather card on the left and companion insights cards on the right, with a crisp **Last Updated** timestamp below.
+- **Live City Autocomplete with Fuzzy Spell-Correction**: Debounced (`350ms`) Material UI `Autocomplete` (`freeSolo`) powered by OpenWeatherMap's Geocoding API with prefix fallback (`query.slice(0, 4)`) and Damerau-Levenshtein ranking—automatically resolving misspelled queries like `gaziabad`, `nioda`, `banglore`, or `dilli` with a helpful correction banner and graceful `404` alerts when no match exists.
+- **3-Hour Forecast Strip**: Fetches the 5-day / 3-hour forecast endpoint in parallel with current weather to display the next 4 upcoming time slots (`12 PM`, `3 PM`, `6 PM`, `9 PM`) with condition icons and temperatures.
+- **Local Timezone-Adjusted Sunrise & Sunset**: Extracts `sys.sunrise`, `sys.sunset`, `main.pressure`, `visibility`, and `timezone` to render true local city `hh:mm AM/PM` Sunrise and Sunset times alongside atmospheric Pressure (`hPa`) and Visibility (`km`).
+- **Cinematic Animated Sky Backgrounds**: Pure CSS & SVG weather layers (`z-index: 0`) inside the main card—drifting violet clouds and twinkling starlight for mist/clouds, rotating sunbeams and floating motes for clear/sunny skies, diagonal glowing rain and lightning flashes for storms, and drifting snowflakes with an icy bottom glow for cold/snowy conditions.
+- **°C / °F Unit Switcher**: Sleek header pill `Switch` that instantaneously converts all displayed temperatures across the hero readout, Feels Like pill, Min/Max tiles, and 3-hour forecast strip.
 
 ---
 
@@ -30,9 +37,9 @@ Designed with a frosted Dark Purple Glassmorphism interface, dynamic condition-b
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
 | **Framework** | React 19 + Vite 8 | Fast component-based UI and HMR build tooling |
-| **UI Library** | Material UI (`@mui/material`, `@mui/icons-material`) | Accessible inputs, switches, alerts, cards, and weather icons |
-| **Styling** | Emotion + Custom CSS (`index.css`, `App.css`) | Dark Purple Glassmorphism surfaces, backdrop blur, and responsive grid |
-| **Weather Data** | OpenWeatherMap REST API | Real-time global weather metrics (`units=metric`) |
+| **UI Library** | Material UI (`@mui/material`, `@mui/icons-material`) | Accessible `Autocomplete`, switches, alerts, cards, and weather icons |
+| **Styling** | Emotion + Custom CSS (`index.css`, `App.css`) | Dark Purple Glassmorphism surfaces, Bento grid, and animated sky scenes |
+| **Weather Data** | OpenWeatherMap REST API | Current weather, 5-day / 3-hour forecast, and Direct Geocoding (`units=metric`) |
 | **Code Quality** | `oxlint` | Fast static linting with zero-warning verification |
 
 ---
@@ -42,18 +49,20 @@ Designed with a frosted Dark Purple Glassmorphism interface, dynamic condition-b
 ```text
 speahire iq/
 ├── public/
+│   └── logo.png               # App header logo and browser tab favicon
 ├── src/
 │   ├── components/
-│   │   ├── WeatherApp.jsx   # Root weather container (lifted state, °C/°F switch, alerts, timestamp)
-│   │   ├── SearchBox.jsx    # Controlled frosted-glass pill search bar & input validation
-│   │   └── InfoBox.jsx      # Presentational weather card, dynamic icons & frost theme
+│   │   ├── WeatherApp.jsx     # Root container (lifted state, °C/°F switch, alerts, 2-col Bento grid)
+│   │   ├── SearchBox.jsx      # Frosted-glass pill Autocomplete search, validation & fuzzy fallback
+│   │   ├── InfoBox.jsx        # Main Bento weather card, animated WeatherScene & 2x2 metric tiles
+│   │   └── CompanionPanel.jsx # Right-column Today's Forecast strip & Sun & Atmosphere card
 │   ├── utils/
-│   │   └── weatherApi.js    # Async fetch() helper & structured OpenWeatherMap parser
-│   ├── App.css              # Compact pill toggle and timestamp styles
-│   ├── App.jsx              # MUI ThemeProvider, CssBaseline & centered layout
-│   ├── index.css            # Full-screen Dark Purple Glassmorphism gradient & base typography
-│   └── main.jsx             # React DOM entry point
-├── .env                     # Local API key configuration (ignored by Git)
+│   │   └── weatherApi.js      # Weather, forecast, geocoding, Levenshtein & UTC time helpers
+│   ├── App.css                # Bento layout, glassmorphism, search pill & sky animation styles
+│   ├── App.jsx                # MUI ThemeProvider, CssBaseline & centered layout
+│   ├── index.css              # Full-screen Dark Purple Glassmorphism gradient & base typography
+│   └── main.jsx               # React DOM entry point
+├── .env                       # Local API key configuration (ignored by Git)
 ├── .gitignore
 ├── index.html
 ├── package.json
