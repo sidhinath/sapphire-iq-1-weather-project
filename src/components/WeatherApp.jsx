@@ -84,17 +84,29 @@ function WeatherApp() {
     : '';
 
   return (
-    <Stack spacing={3} alignItems="center" sx={{ width: '100%' }}>
-      <Box component="header" className="weather-header">
-        <Box className="weather-header-spacer" aria-hidden="true" />
-
+    <Stack
+      spacing={3}
+      alignItems="center"
+      sx={{ width: '100%', maxWidth: '520px', margin: '0 auto' }}
+    >
+      <Box
+        component="header"
+        className="weather-header"
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          gap: 2,
+        }}
+      >
         <Box className="weather-header-title-group">
           <Typography
             variant="h3"
             component="h1"
             className="weather-gradient-title"
             sx={{
-              fontSize: { xs: '2rem', sm: '2.25rem' },
+              fontSize: { xs: '1.65rem', sm: '2.1rem' },
               fontWeight: 800,
               letterSpacing: '-0.5px',
               background:
@@ -112,18 +124,18 @@ function WeatherApp() {
             variant="body1"
             className="weather-tagline"
             sx={{
-              mt: 0.75,
+              mt: 0.5,
               color: '#C4B5FD',
-              fontSize: { xs: '0.95rem', sm: '1rem' },
+              fontSize: { xs: '0.85rem', sm: '0.95rem' },
               fontWeight: 500,
-              lineHeight: 1.5,
+              lineHeight: 1.45,
             }}
           >
             Real-Time Global Climate &amp; Forecast
           </Typography>
         </Box>
 
-        <Box className="unit-toggle-pill weather-header-toggle">
+        <Box className="unit-toggle-pill">
           <Typography
             variant="body2"
             sx={{

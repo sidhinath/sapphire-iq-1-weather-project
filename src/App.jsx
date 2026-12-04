@@ -46,7 +46,11 @@ function App() {
           py: 4,
         }}
       >
-        <Container maxWidth="sm">
+        <Container
+          disableGutters
+          maxWidth={false}
+          sx={{ maxWidth: '520px', mx: 'auto', width: '100%' }}
+        >
           <WeatherApp />
         </Container>
       </Box>

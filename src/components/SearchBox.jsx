@@ -219,10 +219,24 @@ function SearchBox({
           },
         }}
         sx={{
-          '& .MuiAutocomplete-clearIndicator': {
-            color: 'rgba(233, 213, 255, 0.8)',
-            mr: 0.5,
+          '& .MuiAutocomplete-endAdornment': {
+            position: 'static',
+            transform: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            marginRight: '4px',
           },
+          '& .MuiAutocomplete-clearIndicator': {
+            color: 'rgba(233, 213, 255, 0.85)',
+            '&:hover': {
+              color: '#ffffff',
+              backgroundColor: 'rgba(168, 85, 247, 0.2)',
+            },
+          },
+          '& .MuiOutlinedInput-root, &.MuiAutocomplete-hasClearIcon .MuiOutlinedInput-root, &.MuiAutocomplete-hasPopupIcon .MuiOutlinedInput-root':
+            {
+              paddingRight: '6px',
+            },
         }}
         renderInput={(params) => (
           <TextField
@@ -251,7 +265,7 @@ function SearchBox({
                 endAdornment: (
                   <>
                     {params.slotProps.input.endAdornment}
-                    <InputAdornment position="end">
+                    <InputAdornment position="end" sx={{ ml: 0 }}>
                       <Button
                         type="submit"
                         variant="contained"

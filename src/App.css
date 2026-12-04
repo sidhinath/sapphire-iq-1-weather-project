@@ -1,17 +1,14 @@
 .weather-header {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 
-.weather-header-spacer {
-  display: none;
-}
-
 .weather-header-title-group {
-  text-align: center;
+  text-align: left;
+  min-width: 0;
 }
 
 .weather-gradient-title {
@@ -30,28 +27,9 @@
 .weather-tagline {
   margin: 6px 0 0;
   color: #C4B5FD;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  line-height: 1.5;
-}
-
-.weather-header-toggle {
-  justify-self: center;
-}
-
-@media (min-width: 600px) {
-  .weather-header {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .weather-header-spacer {
-    display: block;
-  }
-
-  .weather-header-toggle {
-    justify-self: end;
-  }
+  line-height: 1.45;
 }
 
 .unit-toggle-pill {

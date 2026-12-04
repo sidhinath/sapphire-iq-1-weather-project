@@ -272,70 +272,76 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
           'background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease',
       }}
     >
-      <Stack spacing={3}>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={2}
-        >
-          <Box>
-            <Stack direction="row" alignItems="center" spacing={0.75}>
-              <LocationOnOutlinedIcon
-                sx={{
-                  fontSize: 24,
-                  color: visuals.isFreezing ? '#BAE6FD' : '#d8b4fe',
-                }}
-              />
-              <Typography
-                variant="h5"
-                component="h2"
-                sx={{
-                  fontWeight: 700,
-                  color: '#ffffff',
-                  letterSpacing: '-0.01em',
-                }}
-              >
-                {locationLabel}
-              </Typography>
-            </Stack>
-
-            {weather && (
-              <Typography
-                variant="body1"
-                sx={{
-                  mt: 0.5,
-                  pl: 0.25,
-                  color: visuals.isFreezing
-                    ? 'rgba(224, 242, 254, 0.92)'
-                    : 'rgba(233, 213, 255, 0.88)',
-                  textTransform: 'capitalize',
-                  fontWeight: 500,
-                }}
-              >
-                {weather}
-              </Typography>
-            )}
-          </Box>
-
-          {visuals.icon}
-        </Stack>
-
-        <Typography
-          component="div"
+      <Stack spacing={3} alignItems="center">
+        <Box
           sx={{
-            fontSize: { xs: '3.5rem', sm: '4.5rem' },
-            fontWeight: 800,
-            lineHeight: 1.05,
-            letterSpacing: '-0.03em',
-            color: tempColor,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            width: '100%',
+            gap: 1.25,
           }}
         >
-          {formatTemp(temp, unit)}
-        </Typography>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="center"
+            spacing={0.75}
+          >
+            <LocationOnOutlinedIcon
+              sx={{
+                fontSize: 24,
+                color: visuals.isFreezing ? '#BAE6FD' : '#d8b4fe',
+              }}
+            />
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                color: '#ffffff',
+                letterSpacing: '-0.01em',
+              }}
+            >
+              {locationLabel}
+            </Typography>
+          </Stack>
+
+          {weather && (
+            <Typography
+              variant="body1"
+              sx={{
+                color: visuals.isFreezing
+                  ? 'rgba(224, 242, 254, 0.92)'
+                  : 'rgba(233, 213, 255, 0.88)',
+                textTransform: 'capitalize',
+                fontWeight: 500,
+              }}
+            >
+              {weather}
+            </Typography>
+          )}
+
+          <Box sx={{ my: 0.5 }}>{visuals.icon}</Box>
+
+          <Typography
+            component="div"
+            sx={{
+              fontSize: { xs: '3.5rem', sm: '4.5rem' },
+              fontWeight: 800,
+              lineHeight: 1.05,
+              letterSpacing: '-0.03em',
+              color: tempColor,
+            }}
+          >
+            {formatTemp(temp, unit)}
+          </Typography>
+        </Box>
 
         <Box
           sx={{
+            width: '100%',
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
             gap: 2,
