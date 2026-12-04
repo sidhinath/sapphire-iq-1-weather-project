@@ -402,3 +402,44 @@
   background: rgba(255, 255, 255, 0.085);
   border-color: rgba(216, 180, 254, 0.28);
 }
+
+.bento-dashboard-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 24px;
+}
+
+@media (min-width: 900px) {
+  .bento-dashboard-grid {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+
+.bento-right-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  height: 100%;
+  width: 100%;
+}
+
+.bento-companion-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.bento-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+
+.bento-forecast-tile {
+  padding: 16px 8px;
+}

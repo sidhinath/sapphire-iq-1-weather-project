@@ -84,12 +84,26 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
   ];
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', height: '100%' }}>
+    <Box
+      className="bento-right-column"
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '24px',
+        width: '100%',
+        height: '100%',
+      }}
+    >
       {/* Card 1: Today's Forecast Strip */}
       <Paper
         elevation={0}
         className="bento-companion-card"
         sx={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
           p: { xs: 2.5, sm: 3 },
           borderRadius: '24px',
           background: 'rgba(20, 16, 52, 0.78)',
@@ -113,27 +127,29 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
 
         {forecast.length > 0 ? (
           <Box
+            className="bento-forecast-grid"
             sx={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-              gap: { xs: 1, sm: 1.5 },
+              gap: '12px',
+              width: '100%',
             }}
           >
             {forecast.map((slot) => (
               <Box
                 key={slot.dt}
-                className="bento-metric-tile"
+                className="bento-metric-tile bento-forecast-tile"
                 sx={{
                   borderRadius: '18px',
                   background: 'rgba(255, 255, 255, 0.06)',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
-                  py: 1.75,
-                  px: 1,
+                  padding: '16px 8px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   textAlign: 'center',
-                  gap: 1,
+                  gap: 1.25,
                 }}
               >
                 <Typography
@@ -177,6 +193,10 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
         elevation={0}
         className="bento-companion-card"
         sx={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
           p: { xs: 2.5, sm: 3 },
           borderRadius: '24px',
           background: 'rgba(20, 16, 52, 0.78)',
@@ -185,7 +205,6 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
           boxShadow:
             '0 18px 42px rgba(15, 10, 40, 0.55), 0 0 24px rgba(139, 92, 246, 0.12)',
           color: '#FFFFFF',
-          flexGrow: 1,
         }}
       >
         <Stack direction="row" alignItems="center" spacing={1} mb={2}>
@@ -263,7 +282,7 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
           ))}
         </Box>
       </Paper>
-    </Stack>
+    </Box>
   );
 }
 

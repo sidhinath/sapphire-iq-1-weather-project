@@ -240,7 +240,7 @@ function WeatherApp() {
 
       {/* Search Bar & Quick-Select City Chips */}
       <Stack spacing={1.75} alignItems="center" sx={{ width: '100%' }}>
-        <Box sx={{ width: '100%', maxWidth: '720px' }}>
+        <Box sx={{ width: '100%', maxWidth: '100%' }}>
           <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
         </Box>
 
@@ -370,9 +370,9 @@ function WeatherApp() {
             sx={{
               width: '100%',
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: '1.22fr 1fr' },
-              gap: { xs: 2.5, md: 3 },
+              gridTemplateColumns: { xs: '1fr', md: '1.15fr 1fr' },
               alignItems: 'stretch',
+              gap: '24px',
             }}
           >
             <InfoBox weatherInfo={weatherInfo} unit={unit} />

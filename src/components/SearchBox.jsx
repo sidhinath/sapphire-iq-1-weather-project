@@ -172,7 +172,7 @@ function SearchBox({
       onSubmit={handleSubmit}
       noValidate
       className="search-pill-wrapper"
-      sx={{ width: '100%' }}
+      sx={{ width: '100%', maxWidth: '100%' }}
     >
       <Autocomplete
         freeSolo
