@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Box,
+  Chip,
   CircularProgress,
   Stack,
   Switch,
@@ -9,16 +10,27 @@ import {
 } from '@mui/material';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import '../App.css';
+import CompanionPanel from './CompanionPanel';
 import InfoBox from './InfoBox';
 import SearchBox from './SearchBox';
-import { getWeatherInfo } from '../utils/weatherApi';
+import { getForecastInfo, getWeatherInfo } from '../utils/weatherApi';
 
 const DEFAULT_CITY = 'New Delhi';
+const QUICK_CITIES = [
+  'New Delhi',
+  'Ghaziabad',
+  'Greater Noida',
+  'Mumbai',
+  'Bengaluru',
+  'London',
+];
 
 function WeatherApp() {
   const [weatherInfo, setWeatherInfo] = useState(null);
+  const [forecast, setForecast] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isQuickLoading, setIsQuickLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
   const [correctionNote, setCorrectionNote] = useState('');
   const [isFahrenheit, setIsFahrenheit] = useState(false);
@@ -27,6 +39,9 @@ function WeatherApp() {
 
   const updateInfo = useCallback((newInfo, meta = {}) => {
     setWeatherInfo(newInfo);
+    if (Array.isArray(meta?.forecast)) {
+      setForecast(meta.forecast);
+    }
     setLastUpdated(new Date());
     setApiError(null);
     if (meta?.correctedFrom) {
@@ -45,17 +60,45 @@ function WeatherApp() {
     }
   }, []);
 
+  const handleQuickCitySelect = async (cityName) => {
+    if (isQuickLoading) {
+      return;
+    }
+    setApiError(null);
+    setCorrectionNote('');
+    setIsQuickLoading(true);
+    const [weatherResult, forecastData] = await Promise.all([
+      getWeatherInfo(cityName),
+      getForecastInfo(cityName),
+    ]);
+    setIsQuickLoading(false);
+
+    if (weatherResult.data) {
+      updateInfo(weatherResult.data, { forecast: forecastData });
+    } else {
+      handleSearchError({
+        status: weatherResult.status,
+        message:
+          weatherResult.error || `Unable to load weather for ${cityName}.`,
+        city: cityName,
+      });
+    }
+  };
+
   useEffect(() => {
     let isMounted = true;
 
     const loadDefaultCity = async () => {
-      const result = await getWeatherInfo(DEFAULT_CITY);
+      const [result, defaultForecast] = await Promise.all([
+        getWeatherInfo(DEFAULT_CITY),
+        getForecastInfo(DEFAULT_CITY),
+      ]);
       if (!isMounted) {
         return;
       }
 
       if (result.data) {
-        updateInfo(result.data);
+        updateInfo(result.data, { forecast: defaultForecast });
       } else {
         setApiError({
           status: result.status,
@@ -87,8 +130,14 @@ function WeatherApp() {
     <Stack
       spacing={3}
       alignItems="center"
-      sx={{ width: '100%', maxWidth: '520px', margin: '0 auto' }}
+      sx={{
+        width: '100%',
+        maxWidth: '1120px',
+        margin: '0 auto',
+        padding: { xs: '16px', sm: '24px' },
+      }}
     >
+      {/* Top Header Row */}
       <Box
         component="header"
         className="weather-header"
@@ -106,7 +155,7 @@ function WeatherApp() {
             component="h1"
             className="weather-gradient-title"
             sx={{
-              fontSize: { xs: '1.65rem', sm: '2.1rem' },
+              fontSize: { xs: '1.65rem', sm: '2.15rem' },
               fontWeight: 800,
               letterSpacing: '-0.5px',
               background:
@@ -189,7 +238,65 @@ function WeatherApp() {
         </Box>
       </Box>
 
-      <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
+      {/* Search Bar & Quick-Select City Chips */}
+      <Stack spacing={1.75} alignItems="center" sx={{ width: '100%' }}>
+        <Box sx={{ width: '100%', maxWidth: '720px' }}>
+          <SearchBox updateInfo={updateInfo} onError={handleSearchError} />
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 1,
+            width: '100%',
+          }}
+        >
+          {QUICK_CITIES.map((chipCity) => {
+            const isActive =
+              weatherInfo?.city?.toLowerCase() === chipCity.toLowerCase();
+            return (
+              <Chip
+                key={chipCity}
+                label={chipCity}
+                clickable
+                disabled={isQuickLoading}
+                onClick={() => handleQuickCitySelect(chipCity)}
+                className={`quick-city-chip${isActive ? ' quick-city-chip--active' : ''}`}
+                sx={{
+                  borderRadius: '999px',
+                  px: 0.75,
+                  height: 34,
+                  fontSize: '0.85rem',
+                  fontWeight: isActive ? 600 : 500,
+                  color: isActive ? '#FFFFFF' : '#E9D5FF',
+                  backgroundColor: isActive
+                    ? 'rgba(168, 85, 247, 0.32)'
+                    : 'rgba(255, 255, 255, 0.06)',
+                  backdropFilter: 'blur(16px)',
+                  WebkitBackdropFilter: 'blur(16px)',
+                  border: isActive
+                    ? '1px solid #A855F7'
+                    : '1px solid rgba(216, 180, 254, 0.22)',
+                  boxShadow: isActive
+                    ? '0 0 16px rgba(168, 85, 247, 0.32)'
+                    : 'none',
+                  transition:
+                    'background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease',
+                  '&:hover': {
+                    backgroundColor: isActive
+                      ? 'rgba(168, 85, 247, 0.4)'
+                      : 'rgba(168, 85, 247, 0.18)',
+                    borderColor: 'rgba(192, 132, 252, 0.55)',
+                    transform: 'translateY(-1px)',
+                  },
+                }}
+              />
+            );
+          })}
+        </Box>
+      </Stack>
 
       {correctionNote && (
         <Alert
@@ -245,8 +352,9 @@ function WeatherApp() {
         </Alert>
       )}
 
+      {/* 2-Column Bento Dashboard Grid */}
       {isInitialLoading && !weatherInfo ? (
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 4 }}>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 6 }}>
           <CircularProgress size={22} sx={{ color: '#d8b4fe' }} />
           <Typography
             variant="body2"
@@ -256,11 +364,38 @@ function WeatherApp() {
           </Typography>
         </Stack>
       ) : (
-        <InfoBox weatherInfo={weatherInfo} unit={unit} />
+        weatherInfo && (
+          <Box
+            className="bento-dashboard-grid"
+            sx={{
+              width: '100%',
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1.22fr 1fr' },
+              gap: { xs: 2.5, md: 3 },
+              alignItems: 'stretch',
+            }}
+          >
+            <InfoBox weatherInfo={weatherInfo} unit={unit} />
+            <CompanionPanel
+              weatherInfo={weatherInfo}
+              forecast={forecast}
+              unit={unit}
+            />
+          </Box>
+        )
       )}
 
       {lastUpdated && (
-        <Box className="last-updated-row">
+        <Box
+          className="last-updated-row"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100%',
+            color: '#E9D5FF',
+          }}
+        >
           <AccessTimeRoundedIcon sx={{ fontSize: 16, color: '#E9D5FF' }} />
           <Typography
             variant="body2"

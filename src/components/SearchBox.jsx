@@ -6,9 +6,28 @@ import {
   InputAdornment,
   TextField,
 } from '@mui/material';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
 import SearchIcon from '@mui/icons-material/Search';
-import { getCitySuggestions, getWeatherInfo } from '../utils/weatherApi';
+import '../App.css';
+import {
+  getCitySuggestions,
+  getForecastInfo,
+  getWeatherInfo,
+} from '../utils/weatherApi';
+
+const getRegionSuffix = (option) => {
+  const parts = [];
+  if (
+    option.state &&
+    option.state.toLowerCase() !== option.name?.toLowerCase()
+  ) {
+    parts.push(option.state);
+  }
+  if (option.country) {
+    parts.push(option.country);
+  }
+  return parts.join(', ');
+};
 
 function SearchBox({
   updateInfo,
@@ -62,7 +81,10 @@ function SearchBox({
 
     onError?.(null);
     setIsLoading(true);
-    let result = await getWeatherInfo(target);
+    let [result, forecast] = await Promise.all([
+      getWeatherInfo(target),
+      getForecastInfo(target),
+    ]);
     let correctedFrom = '';
 
     // Auto-resolve misspelled direct submissions via fuzzy Geocoding fallback on 404
@@ -70,9 +92,13 @@ function SearchBox({
       const fuzzyMatches = await getCitySuggestions(target);
       if (fuzzyMatches.length > 0) {
         const bestMatch = fuzzyMatches[0];
-        const fallbackResult = await getWeatherInfo(bestMatch);
+        const [fallbackResult, fallbackForecast] = await Promise.all([
+          getWeatherInfo(bestMatch),
+          getForecastInfo(bestMatch),
+        ]);
         if (fallbackResult.data) {
           result = fallbackResult;
+          forecast = fallbackForecast;
           if (
             fallbackResult.data.city?.toLowerCase() !== target.trim().toLowerCase()
           ) {
@@ -96,10 +122,10 @@ function SearchBox({
     setCity('');
     setOptions([]);
     setHasSubmitted(false);
-    (updateInfo ?? onSearch)?.(
-      result.data,
-      correctedFrom ? { correctedFrom } : undefined
-    );
+    (updateInfo ?? onSearch)?.(result.data, {
+      forecast,
+      ...(correctedFrom ? { correctedFrom } : {}),
+    });
   };
 
   const handleInputChange = (_event, newInputValue, reason) => {
@@ -145,6 +171,7 @@ function SearchBox({
       component="form"
       onSubmit={handleSubmit}
       noValidate
+      className="search-pill-wrapper"
       sx={{ width: '100%' }}
     >
       <Autocomplete
@@ -163,6 +190,7 @@ function SearchBox({
         onChange={handleOptionSelect}
         renderOption={(props, option) => {
           const { key, ...optionProps } = props;
+          const regionSuffix = getRegionSuffix(option);
           return (
             <Box
               component="li"
@@ -170,14 +198,29 @@ function SearchBox({
               {...optionProps}
               sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}
             >
-              <LocationOnOutlinedIcon
+              <LocationOnIcon
                 sx={{
                   fontSize: 18,
-                  color: 'rgba(216, 180, 254, 0.85)',
+                  color: '#C4B5FD',
                   flexShrink: 0,
                 }}
               />
-              <span>{option.label}</span>
+              <Box component="span" sx={{ lineHeight: 1.35 }}>
+                <Box
+                  component="span"
+                  sx={{ fontWeight: 600, color: '#FFFFFF' }}
+                >
+                  {option.name}
+                </Box>
+                {regionSuffix && (
+                  <Box
+                    component="span"
+                    sx={{ color: '#C4B5FD', fontWeight: 400 }}
+                  >
+                    {`, ${regionSuffix}`}
+                  </Box>
+                )}
+              </Box>
             </Box>
           );
         }}
@@ -186,32 +229,33 @@ function SearchBox({
             sx: {
               mt: 1,
               borderRadius: '20px',
-              backgroundColor: 'rgba(30, 27, 75, 0.92)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
+              backgroundColor: 'rgba(24, 20, 58, 0.94)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
               color: '#FFFFFF',
-              border: '1px solid rgba(216, 180, 254, 0.35)',
-              boxShadow: '0 16px 40px rgba(10, 6, 30, 0.55)',
+              border: '1px solid rgba(196, 181, 253, 0.28)',
+              boxShadow: '0 16px 40px rgba(10, 6, 30, 0.6)',
               overflow: 'hidden',
             },
           },
           listbox: {
             sx: {
-              py: 0.75,
+              p: 0.75,
               color: '#FFFFFF',
               '& .MuiAutocomplete-option': {
-                px: 2.5,
-                py: 1.25,
+                px: 1.75,
+                py: 1.15,
+                borderRadius: '999px',
                 fontSize: '0.95rem',
                 color: '#FFFFFF',
-                transition: 'background-color 0.15s ease',
+                transition: 'background-color 0.18s ease',
                 '&:hover, &.Mui-focused': {
-                  backgroundColor: 'rgba(168, 85, 247, 0.25)',
+                  backgroundColor: 'rgba(168, 85, 247, 0.22)',
                 },
                 '&[aria-selected="true"]': {
-                  backgroundColor: 'rgba(168, 85, 247, 0.35)',
+                  backgroundColor: 'rgba(168, 85, 247, 0.3)',
                   '&.Mui-focused': {
-                    backgroundColor: 'rgba(168, 85, 247, 0.45)',
+                    backgroundColor: 'rgba(168, 85, 247, 0.38)',
                   },
                 },
               },
@@ -230,12 +274,12 @@ function SearchBox({
             color: 'rgba(233, 213, 255, 0.85)',
             '&:hover': {
               color: '#ffffff',
-              backgroundColor: 'rgba(168, 85, 247, 0.2)',
+              backgroundColor: 'rgba(168, 85, 247, 0.22)',
             },
           },
           '& .MuiOutlinedInput-root, &.MuiAutocomplete-hasClearIcon .MuiOutlinedInput-root, &.MuiAutocomplete-hasPopupIcon .MuiOutlinedInput-root':
             {
-              paddingRight: '6px',
+              padding: '6px 8px 6px 18px',
             },
         }}
         renderInput={(params) => (
@@ -256,7 +300,7 @@ function SearchBox({
                 ...params.slotProps.input,
                 startAdornment: (
                   <>
-                    <InputAdornment position="start" sx={{ pl: 0.75 }}>
+                    <InputAdornment position="start" sx={{ pl: 0.25 }}>
                       <SearchIcon sx={{ color: 'rgba(216, 180, 254, 0.85)' }} />
                     </InputAdornment>
                     {params.slotProps.input.startAdornment}
@@ -271,24 +315,28 @@ function SearchBox({
                         variant="contained"
                         disableElevation
                         disabled={isLoading}
+                        className="search-pill-button"
                         sx={{
-                          borderRadius: '9999px',
-                          px: 3,
-                          py: 1,
+                          borderRadius: '999px',
+                          padding: '10px 24px',
                           textTransform: 'none',
                           fontWeight: 600,
                           color: '#ffffff',
                           flexShrink: 0,
                           background:
-                            'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
-                          boxShadow: '0 4px 16px rgba(168, 85, 247, 0.35)',
+                            'linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%)',
+                          transition:
+                            'transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease',
                           '&:hover': {
                             background:
-                              'linear-gradient(135deg, #c084fc 0%, #9333ea 100%)',
+                              'linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%)',
+                            transform: 'translateY(-1px)',
+                            boxShadow: '0 4px 16px rgba(139, 92, 246, 0.45)',
+                            filter: 'brightness(1.06)',
                           },
                           '&.Mui-disabled': {
                             color: 'rgba(255, 255, 255, 0.6)',
-                            background: 'rgba(168, 85, 247, 0.35)',
+                            background: 'rgba(139, 92, 246, 0.35)',
                           },
                         }}
                       >
@@ -310,34 +358,33 @@ function SearchBox({
             }}
             sx={{
               '& .MuiOutlinedInput-root': {
-                borderRadius: '9999px',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(255, 255, 255, 0.07)',
+                backdropFilter: 'blur(20px)',
+                WebkitBackdropFilter: 'blur(20px)',
+                border: '1px solid rgba(196, 181, 253, 0.25)',
+                boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.15)',
                 color: '#ffffff',
-                padding: '6px 6px 6px 14px',
-                transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+                padding: '6px 8px 6px 18px',
+                transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
                 '& fieldset': {
-                  borderColor: 'rgba(216, 180, 254, 0.45)',
-                  borderWidth: '1px',
+                  border: 'none',
                 },
-                '&:hover fieldset': {
-                  borderColor: 'rgba(216, 180, 254, 0.75)',
+                '&:hover': {
+                  borderColor: 'rgba(196, 181, 253, 0.45)',
                 },
-                '&.Mui-focused fieldset': {
-                  borderColor: '#d8b4fe',
-                  borderWidth: '1.5px',
+                '&:focus-within': {
+                  borderColor: '#A855F7',
+                  boxShadow:
+                    'inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 0 24px rgba(168, 85, 247, 0.35)',
                 },
-                '&.Mui-focused': {
-                  boxShadow: '0 0 20px rgba(192, 132, 252, 0.25)',
-                },
-                '&.Mui-error fieldset': {
+                '&.Mui-error': {
                   borderColor: 'rgba(248, 113, 113, 0.75)',
                 },
               },
               '& .MuiOutlinedInput-root .MuiAutocomplete-input': {
                 color: '#ffffff',
-                padding: '8px 6px',
+                padding: '6px 6px',
                 '&::placeholder': {
                   color: 'rgba(255, 255, 255, 0.65)',
                   opacity: 1,

@@ -1,5 +1,48 @@
 const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+const FORECAST_API_URL = 'https://api.openweathermap.org/data/2.5/forecast';
 const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0/direct';
+
+export const convertTemp = (celsius, unit) => {
+  if (typeof celsius !== 'number' || Number.isNaN(celsius)) {
+    return null;
+  }
+  return unit === 'F' ? (celsius * 9) / 5 + 32 : celsius;
+};
+
+export const formatTemp = (celsius, unit = 'C', decimals = 1) => {
+  const converted = convertTemp(celsius, unit);
+  return converted !== null ? `${converted.toFixed(decimals)}°${unit}` : '--';
+};
+
+/**
+ * Convert a Unix timestamp (seconds) into the city's exact local hh:mm AM/PM time
+ * using UTC math (unixSeconds + timezoneOffsetSeconds) * 1000 with timeZone: 'UTC'.
+ */
+export const formatCityTime = (
+  unixSeconds,
+  timezoneOffsetSeconds = 0,
+  { includeMinutes = true } = {}
+) => {
+  if (typeof unixSeconds !== 'number' || Number.isNaN(unixSeconds)) {
+    return '--';
+  }
+  const localDate = new Date((unixSeconds + timezoneOffsetSeconds) * 1000);
+
+  if (!includeMinutes) {
+    return localDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      hour12: true,
+      timeZone: 'UTC',
+    });
+  }
+
+  return localDate.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'UTC',
+  });
+};
 
 /**
  * Compute Damerau-Levenshtein edit distance (treats adjacent transpositions as cost 1).
@@ -126,18 +169,15 @@ const buildSpellingProbes = (query) => {
     probes.add(q.slice(0, 3));
   }
 
-  // Adjacent swaps in the first 4 chars handle transpositions like "nioda" -> "noida"
   for (let i = 0; i < Math.min(q.length - 1, 3); i += 1) {
     const swapped = q.slice(0, i) + q[i + 1] + q[i] + q.slice(i + 2);
     probes.add(swapped.slice(0, 5));
   }
 
-  // Common aspirated prefix repairs (e.g., "gaziabad" -> "ghazi")
   if (/^[gkjbdc][aeiou]/.test(q)) {
     probes.add(`${q[0]}h${q.slice(1, 4)}`);
   }
 
-  // Common phonetic vowel/consonant normalizations (e.g., "dilli" -> "delhi")
   if (q.startsWith('di')) {
     probes.add(`de${q.slice(2, 4)}`);
   }
@@ -145,6 +185,23 @@ const buildSpellingProbes = (query) => {
   probes.delete(q);
   probes.delete(q.slice(0, 4));
   return Array.from(probes).filter((p) => p.length >= 3);
+};
+
+const buildLocationQueryParams = (cityOrLocation) => {
+  const isCoords =
+    typeof cityOrLocation === 'object' &&
+    cityOrLocation !== null &&
+    cityOrLocation.lat != null &&
+    cityOrLocation.lon != null;
+  const displayName = isCoords
+    ? cityOrLocation.label || cityOrLocation.name || 'selected city'
+    : String(cityOrLocation ?? '');
+
+  const queryParams = isCoords
+    ? `lat=${encodeURIComponent(cityOrLocation.lat)}&lon=${encodeURIComponent(cityOrLocation.lon)}`
+    : `q=${encodeURIComponent(displayName)}`;
+
+  return { queryParams, displayName };
 };
 
 /**
@@ -164,7 +221,6 @@ export const getCitySuggestions = async (query, signal) => {
       return dedupeAndMapGeoItems(exactItems, trimmed);
     }
 
-    // Fallback 1: retry with the first 4 characters of the query
     const prefix4 = trimmed.slice(0, 4);
     const collectedItems = [];
 
@@ -178,7 +234,6 @@ export const getCitySuggestions = async (query, signal) => {
       .filter((item) => item.score >= minSimilarity)
       .sort((a, b) => b.score - a.score);
 
-    // Fallback 2: if 4-char prefix had no close fuzzy match, probe 3-char & typo repairs
     if (ranked.length === 0) {
       const probes = buildSpellingProbes(trimmed).slice(0, 4);
       const probeResults = await Promise.all(
@@ -205,27 +260,15 @@ export const getCitySuggestions = async (query, signal) => {
 
 /**
  * Fetch current weather metrics by city name string or { lat, lon, label } object.
- * Returns { data, error, status } so callers can render contextual UI alerts.
  */
 export const getWeatherInfo = async (cityOrLocation) => {
   const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
-  const isCoords =
-    typeof cityOrLocation === 'object' &&
-    cityOrLocation !== null &&
-    cityOrLocation.lat != null &&
-    cityOrLocation.lon != null;
-  const displayName = isCoords
-    ? cityOrLocation.label || cityOrLocation.name || 'selected city'
-    : String(cityOrLocation ?? '');
+  const { queryParams, displayName } = buildLocationQueryParams(cityOrLocation);
 
   try {
     if (!apiKey) {
       throw new Error('Missing VITE_WEATHER_API_KEY environment variable.');
     }
-
-    const queryParams = isCoords
-      ? `lat=${encodeURIComponent(cityOrLocation.lat)}&lon=${encodeURIComponent(cityOrLocation.lon)}`
-      : `q=${encodeURIComponent(displayName)}`;
 
     const response = await fetch(
       `${WEATHER_API_URL}?${queryParams}&appid=${apiKey}&units=metric`
@@ -251,14 +294,21 @@ export const getWeatherInfo = async (cityOrLocation) => {
       data: {
         city: jsonResponse.name,
         country: jsonResponse.sys?.country ?? '',
+        sunrise: jsonResponse.sys?.sunrise,
+        sunset: jsonResponse.sys?.sunset,
+        timezone: jsonResponse.timezone ?? 0,
         temp: jsonResponse.main?.temp,
         tempMin: jsonResponse.main?.temp_min,
         tempMax: jsonResponse.main?.temp_max,
         humidity: jsonResponse.main?.humidity,
         feelsLike: jsonResponse.main?.feels_like,
+        pressure: jsonResponse.main?.pressure,
+        visibility: jsonResponse.visibility,
         weather: jsonResponse.weather?.[0]?.description ?? '',
         weatherMain: jsonResponse.weather?.[0]?.main ?? '',
         windSpeed: jsonResponse.wind?.speed,
+        lat: jsonResponse.coord?.lat,
+        lon: jsonResponse.coord?.lon,
       },
     };
   } catch (error) {
@@ -270,5 +320,42 @@ export const getWeatherInfo = async (cityOrLocation) => {
         'Network error while fetching weather data. Please try again.',
       data: null,
     };
+  }
+};
+
+/**
+ * Fetch the next 4 upcoming 3-hour forecast slots from OpenWeatherMap 5-day/3-hour API.
+ */
+export const getForecastInfo = async (cityOrLocation) => {
+  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  if (!apiKey) {
+    return [];
+  }
+
+  const { queryParams } = buildLocationQueryParams(cityOrLocation);
+
+  try {
+    const response = await fetch(
+      `${FORECAST_API_URL}?${queryParams}&units=metric&appid=${apiKey}`
+    );
+
+    if (!response.ok) {
+      return [];
+    }
+
+    const jsonResponse = await response.json();
+    const list = Array.isArray(jsonResponse.list) ? jsonResponse.list : [];
+    const timezone = jsonResponse.city?.timezone ?? 0;
+
+    return list.slice(0, 4).map((slot) => ({
+      dt: slot.dt,
+      timeLabel: formatCityTime(slot.dt, timezone, { includeMinutes: false }),
+      temp: slot.main?.temp,
+      weather: slot.weather?.[0]?.description ?? '',
+      weatherMain: slot.weather?.[0]?.main ?? '',
+    }));
+  } catch (error) {
+    console.error('Failed to fetch forecast information:', error);
+    return [];
   }
 };

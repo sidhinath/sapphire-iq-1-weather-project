@@ -42,14 +42,12 @@ function App() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          px: 2,
-          py: 4,
         }}
       >
         <Container
           disableGutters
           maxWidth={false}
-          sx={{ maxWidth: '520px', mx: 'auto', width: '100%' }}
+          sx={{ maxWidth: '1120px', mx: 'auto', width: '100%' }}
         >
           <WeatherApp />
         </Container>

@@ -1,14 +1,16 @@
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import AcUnitIcon from '@mui/icons-material/AcUnit';
 import AirRoundedIcon from '@mui/icons-material/AirRounded';
+import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
+import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import CloudIcon from '@mui/icons-material/Cloud';
-import DeviceThermostatOutlinedIcon from '@mui/icons-material/DeviceThermostatOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import ThermostatOutlinedIcon from '@mui/icons-material/ThermostatOutlined';
 import ThunderstormIcon from '@mui/icons-material/Thunderstorm';
 import UmbrellaIcon from '@mui/icons-material/Umbrella';
 import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
 import WbSunnyIcon from '@mui/icons-material/WbSunny';
+import '../App.css';
+import { formatTemp } from '../utils/weatherApi';
 
 const STAR_PARTICLES = [
   { top: '12%', left: '14%', size: 3, duration: '3.4s', delay: '0s' },
@@ -59,38 +61,25 @@ const SNOW_FLAKES = [
   { left: '90%', size: 4.5, duration: '7.9s', delay: '0.3s' },
 ];
 
-const convertTemp = (celsius, unit) => {
-  if (typeof celsius !== 'number' || Number.isNaN(celsius)) {
-    return null;
+const getHeroTempStyle = (celsius) => {
+  if (typeof celsius === 'number' && !Number.isNaN(celsius)) {
+    if (celsius > 30) {
+      return {
+        background: 'linear-gradient(180deg, #FFFFFF 0%, #FF8A8A 100%)',
+        filter: 'drop-shadow(0 4px 18px rgba(255, 107, 107, 0.35))',
+      };
+    }
+    if (celsius < 10) {
+      return {
+        background: 'linear-gradient(180deg, #FFFFFF 0%, #7DD3FC 100%)',
+        filter: 'drop-shadow(0 4px 18px rgba(56, 189, 248, 0.35))',
+      };
+    }
   }
-  return unit === 'F' ? (celsius * 9) / 5 + 32 : celsius;
-};
-
-const formatTemp = (celsius, unit) => {
-  const converted = convertTemp(celsius, unit);
-  return converted !== null ? `${converted.toFixed(1)}°${unit}` : '--';
-};
-
-const formatMinMax = (minCelsius, maxCelsius, unit) => {
-  const minVal = convertTemp(minCelsius, unit);
-  const maxVal = convertTemp(maxCelsius, unit);
-  if (minVal === null || maxVal === null) {
-    return '--';
-  }
-  return `${minVal.toFixed(1)}° / ${maxVal.toFixed(1)}°${unit}`;
-};
-
-const getTempColor = (celsius) => {
-  if (typeof celsius !== 'number' || Number.isNaN(celsius)) {
-    return '#ffffff';
-  }
-  if (celsius > 30) {
-    return '#FF6B6B';
-  }
-  if (celsius < 10) {
-    return '#38BDF8';
-  }
-  return '#ffffff';
+  return {
+    background: 'linear-gradient(180deg, #FFFFFF 0%, #E9D5FF 100%)',
+    filter: 'drop-shadow(0 4px 18px rgba(192, 132, 252, 0.3))',
+  };
 };
 
 const resolveSceneType = ({ temp, weather, weatherMain }) => {
@@ -117,7 +106,7 @@ const getWeatherTheme = ({ temp, weather, weatherMain }) => {
   const isFreezing = typeof temp === 'number' && !Number.isNaN(temp) && temp <= 0;
 
   const baseIconSx = {
-    fontSize: { xs: 60, sm: 74 },
+    fontSize: { xs: 50, sm: 58 },
     flexShrink: 0,
   };
 
@@ -125,59 +114,71 @@ const getWeatherTheme = ({ temp, weather, weatherMain }) => {
     thunderstorm: {
       sceneType,
       isFreezing,
+      auraBackground:
+        'radial-gradient(circle, rgba(168, 85, 247, 0.32) 0%, rgba(250, 204, 21, 0.12) 55%, rgba(255, 255, 255, 0.04) 100%)',
+      auraBorder: '1px solid rgba(192, 132, 252, 0.35)',
+      auraShadow: '0 0 28px rgba(168, 85, 247, 0.35)',
       icon: (
         <ThunderstormIcon
           sx={{
             ...baseIconSx,
             color: '#FACC15',
-            filter: 'drop-shadow(0 0 18px rgba(192, 132, 252, 0.85))',
+            filter: 'drop-shadow(0 0 14px rgba(250, 204, 21, 0.65))',
           }}
         />
       ),
-      cardBorder: '1px solid rgba(192, 132, 252, 0.45)',
-      cardShadow:
-        '0 16px 48px rgba(10, 6, 30, 0.65), 0 0 32px rgba(147, 51, 234, 0.35)',
-      miniCardBorder: '1px solid rgba(192, 132, 252, 0.28)',
     },
     rain: {
       sceneType,
       isFreezing,
+      auraBackground:
+        'radial-gradient(circle, rgba(96, 165, 250, 0.28) 0%, rgba(59, 130, 246, 0.1) 60%, rgba(255, 255, 255, 0.04) 100%)',
+      auraBorder: '1px solid rgba(96, 165, 250, 0.32)',
+      auraShadow: '0 0 26px rgba(59, 130, 246, 0.28)',
       icon: (
         <UmbrellaIcon
           sx={{
             ...baseIconSx,
             color: '#60A5FA',
-            filter: 'drop-shadow(0 0 16px rgba(96, 165, 250, 0.7))',
+            filter: 'drop-shadow(0 0 14px rgba(96, 165, 250, 0.65))',
           }}
         />
       ),
-      cardBorder: '1px solid rgba(96, 165, 250, 0.38)',
-      cardShadow:
-        '0 16px 48px rgba(10, 6, 30, 0.65), 0 0 30px rgba(59, 130, 246, 0.25)',
-      miniCardBorder: '1px solid rgba(147, 197, 253, 0.24)',
     },
     snow: {
       sceneType,
       isFreezing,
+      auraBackground:
+        'radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(186, 230, 253, 0.1) 60%, rgba(255, 255, 255, 0.04) 100%)',
+      auraBorder: isFreezing
+        ? '1px solid rgba(186, 230, 253, 0.45)'
+        : '1px solid rgba(125, 211, 252, 0.35)',
+      auraShadow: '0 0 28px rgba(56, 189, 248, 0.32)',
       icon: (
         <AcUnitIcon
           sx={{
             ...baseIconSx,
             color: '#BAE6FD',
-            filter: 'drop-shadow(0 0 18px rgba(56, 189, 248, 0.8))',
+            filter: 'drop-shadow(0 0 14px rgba(56, 189, 248, 0.75))',
           }}
         />
       ),
-      cardBorder: isFreezing
-        ? '1px solid rgba(186, 230, 253, 0.55)'
-        : '1px solid rgba(125, 211, 252, 0.4)',
-      cardShadow:
-        '0 16px 48px rgba(10, 6, 30, 0.65), 0 0 32px rgba(56, 189, 248, 0.28)',
-      miniCardBorder: '1px solid rgba(186, 230, 253, 0.28)',
     },
     sunny: {
       sceneType,
       isFreezing,
+      auraBackground:
+        temp > 30
+          ? 'radial-gradient(circle, rgba(255, 107, 107, 0.3) 0%, rgba(251, 146, 60, 0.12) 60%, rgba(255, 255, 255, 0.04) 100%)'
+          : 'radial-gradient(circle, rgba(251, 191, 36, 0.28) 0%, rgba(245, 158, 11, 0.1) 60%, rgba(255, 255, 255, 0.04) 100%)',
+      auraBorder:
+        temp > 30
+          ? '1px solid rgba(255, 107, 107, 0.35)'
+          : '1px solid rgba(251, 191, 36, 0.35)',
+      auraShadow:
+        temp > 30
+          ? '0 0 28px rgba(255, 107, 107, 0.3)'
+          : '0 0 28px rgba(251, 191, 36, 0.28)',
       icon: (
         <WbSunnyIcon
           sx={{
@@ -185,35 +186,28 @@ const getWeatherTheme = ({ temp, weather, weatherMain }) => {
             color: temp > 30 ? '#FF6B6B' : '#FBBF24',
             filter:
               temp > 30
-                ? 'drop-shadow(0 0 18px rgba(255, 107, 107, 0.75))'
-                : 'drop-shadow(0 0 18px rgba(251, 191, 36, 0.72))',
+                ? 'drop-shadow(0 0 14px rgba(255, 107, 107, 0.7))'
+                : 'drop-shadow(0 0 14px rgba(251, 191, 36, 0.7))',
           }}
         />
       ),
-      cardBorder:
-        temp > 30
-          ? '1px solid rgba(255, 107, 107, 0.4)'
-          : '1px solid rgba(251, 191, 36, 0.38)',
-      cardShadow:
-        '0 16px 48px rgba(10, 6, 30, 0.65), 0 0 30px rgba(245, 158, 11, 0.24)',
-      miniCardBorder: '1px solid rgba(253, 224, 71, 0.22)',
     },
     mist: {
       sceneType,
       isFreezing,
+      auraBackground:
+        'radial-gradient(circle, rgba(168, 85, 247, 0.26) 0%, rgba(196, 181, 253, 0.1) 60%, rgba(255, 255, 255, 0.04) 100%)',
+      auraBorder: '1px solid rgba(216, 180, 254, 0.3)',
+      auraShadow: '0 0 26px rgba(139, 92, 246, 0.28)',
       icon: (
         <CloudIcon
           sx={{
             ...baseIconSx,
             color: '#E9D5FF',
-            filter: 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.6))',
+            filter: 'drop-shadow(0 0 14px rgba(192, 132, 252, 0.6))',
           }}
         />
       ),
-      cardBorder: '1px solid rgba(216, 180, 254, 0.3)',
-      cardShadow:
-        '0 16px 48px rgba(10, 6, 30, 0.65), 0 0 28px rgba(139, 92, 246, 0.25)',
-      miniCardBorder: '1px solid rgba(216, 180, 254, 0.22)',
     },
   };
 
@@ -350,32 +344,20 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
     windSpeed,
   } = weatherInfo;
 
-  const tempColor = getTempColor(temp);
+  const heroTempStyle = getHeroTempStyle(temp);
   const visuals = getWeatherTheme({ temp, weather, weatherMain });
   const locationLabel = country ? `${city}, ${country}` : city;
 
-  const metrics = [
-    {
-      label: 'Feels Like',
-      value: formatTemp(feelsLike, unit),
-      icon: <ThermostatOutlinedIcon sx={{ fontSize: 22, color: '#d8b4fe' }} />,
-    },
+  const bentoMetrics = [
     {
       label: 'Humidity',
       value:
         typeof humidity === 'number' && !Number.isNaN(humidity)
           ? `${humidity}%`
           : '--',
-      icon: <WaterDropOutlinedIcon sx={{ fontSize: 22, color: '#38bdf8' }} />,
-    },
-    {
-      label: 'Min / Max Temp',
-      value: formatMinMax(tempMin, tempMax, unit),
-      icon: (
-        <DeviceThermostatOutlinedIcon
-          sx={{ fontSize: 22, color: '#f9a8d4' }}
-        />
-      ),
+      icon: <WaterDropOutlinedIcon sx={{ fontSize: 19, color: '#22D3EE' }} />,
+      badgeBg: 'rgba(34, 211, 238, 0.16)',
+      badgeBorder: '1px solid rgba(34, 211, 238, 0.32)',
     },
     {
       label: 'Wind Speed',
@@ -383,129 +365,233 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
         typeof windSpeed === 'number' && !Number.isNaN(windSpeed)
           ? `${windSpeed} m/s`
           : '--',
-      icon: <AirRoundedIcon sx={{ fontSize: 22, color: '#a5b4fc' }} />,
+      icon: <AirRoundedIcon sx={{ fontSize: 19, color: '#C084FC' }} />,
+      badgeBg: 'rgba(168, 85, 247, 0.18)',
+      badgeBorder: '1px solid rgba(168, 85, 247, 0.34)',
+    },
+    {
+      label: 'Min Temp',
+      value: formatTemp(tempMin, unit),
+      icon: (
+        <ArrowDownwardRoundedIcon sx={{ fontSize: 19, color: '#38BDF8' }} />
+      ),
+      badgeBg: 'rgba(56, 189, 248, 0.16)',
+      badgeBorder: '1px solid rgba(56, 189, 248, 0.32)',
+    },
+    {
+      label: 'Max Temp',
+      value: formatTemp(tempMax, unit),
+      icon: <ArrowUpwardRoundedIcon sx={{ fontSize: 19, color: '#FF6B6B' }} />,
+      badgeBg: 'rgba(255, 107, 107, 0.16)',
+      badgeBorder: '1px solid rgba(255, 107, 107, 0.34)',
     },
   ];
 
   return (
     <Paper
       elevation={0}
+      className="bento-weather-card"
       sx={{
         position: 'relative',
         overflow: 'hidden',
         width: '100%',
-        p: { xs: 3, sm: 4 },
-        borderRadius: '24px',
-        background:
-          'linear-gradient(160deg, rgba(24, 20, 58, 0.88) 0%, rgba(45, 18, 72, 0.82) 100%)',
-        border: visuals.cardBorder,
-        boxShadow: visuals.cardShadow,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        p: { xs: 2.75, sm: 3.5 },
+        borderRadius: '28px',
+        background: 'rgba(20, 16, 52, 0.78)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        borderTop: '1px solid rgba(255, 255, 255, 0.28)',
+        boxShadow:
+          '0 20px 50px rgba(15, 10, 40, 0.6), 0 0 30px rgba(139, 92, 246, 0.15)',
         color: '#ffffff',
-        transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
       }}
     >
       <WeatherScene sceneType={visuals.sceneType} />
 
       <Stack
         spacing={3}
-        alignItems="center"
-        sx={{ position: 'relative', zIndex: 2 }}
+        justifyContent="space-between"
+        sx={{ position: 'relative', zIndex: 2, flexGrow: 1 }}
       >
+        {/* Split Hero Top Section */}
         <Box
           sx={{
             display: 'flex',
-            flexDirection: 'column',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            textAlign: 'center',
+            gap: 2,
             width: '100%',
-            gap: 1.25,
           }}
         >
+          {/* Left Side: City Badge, Hero Temperature, Feels Like Pill */}
           <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="center"
-            spacing={0.75}
+            spacing={1.25}
+            alignItems="flex-start"
+            sx={{ minWidth: 0, textAlign: 'left' }}
           >
-            <LocationOnOutlinedIcon
+            <Box
               sx={{
-                fontSize: 24,
-                color: visuals.isFreezing ? '#BAE6FD' : '#d8b4fe',
-              }}
-            />
-            <Typography
-              variant="h5"
-              component="h2"
-              sx={{
-                fontWeight: 700,
-                color: '#ffffff',
-                letterSpacing: '-0.01em',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.75,
+                px: 1.5,
+                py: 0.5,
+                borderRadius: '999px',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(216, 180, 254, 0.28)',
+                maxWidth: '100%',
               }}
             >
-              {locationLabel}
+              <LocationOnOutlinedIcon
+                sx={{
+                  fontSize: 17,
+                  color: visuals.isFreezing ? '#BAE6FD' : '#C4B5FD',
+                  flexShrink: 0,
+                }}
+              />
+              <Typography
+                variant="subtitle2"
+                component="h2"
+                noWrap
+                sx={{
+                  fontWeight: 700,
+                  fontSize: '0.92rem',
+                  color: '#FFFFFF',
+                  letterSpacing: '0.01em',
+                }}
+              >
+                {locationLabel}
+              </Typography>
+            </Box>
+
+            <Typography
+              component="div"
+              sx={{
+                fontSize: { xs: '3rem', sm: '3.5rem' },
+                fontWeight: 800,
+                lineHeight: 1.02,
+                letterSpacing: '-0.03em',
+                background: heroTempStyle.background,
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                color: 'transparent',
+                filter: heroTempStyle.filter,
+              }}
+            >
+              {formatTemp(temp, unit)}
             </Typography>
+
+            <Box
+              sx={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                px: 1.5,
+                py: 0.45,
+                borderRadius: '999px',
+                background: 'rgba(255, 255, 255, 0.07)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+              }}
+            >
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: '0.85rem',
+                  fontWeight: 500,
+                  color: '#E9D5FF',
+                }}
+              >
+                Feels like {formatTemp(feelsLike, unit)}
+              </Typography>
+            </Box>
           </Stack>
 
-          {weather && (
-            <Typography
-              variant="body1"
+          {/* Right Side: Glowing Weather Icon Aura Circle + Condition */}
+          <Stack
+            spacing={1}
+            alignItems="center"
+            sx={{ flexShrink: 0, textAlign: 'center' }}
+          >
+            <Box
               sx={{
-                color: visuals.isFreezing
-                  ? 'rgba(224, 242, 254, 0.94)'
-                  : '#E9D5FF',
-                textTransform: 'capitalize',
-                fontWeight: 500,
+                width: { xs: 88, sm: 100 },
+                height: { xs: 88, sm: 100 },
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: visuals.auraBackground,
+                border: visuals.auraBorder,
+                boxShadow: visuals.auraShadow,
               }}
             >
-              {weather}
-            </Typography>
-          )}
+              {visuals.icon}
+            </Box>
 
-          <Box sx={{ my: 0.5 }}>{visuals.icon}</Box>
-
-          <Typography
-            component="div"
-            sx={{
-              fontSize: { xs: '3.5rem', sm: '4.5rem' },
-              fontWeight: 800,
-              lineHeight: 1.05,
-              letterSpacing: '-0.03em',
-              color: tempColor,
-            }}
-          >
-            {formatTemp(temp, unit)}
-          </Typography>
+            {weather && (
+              <Typography
+                variant="body2"
+                sx={{
+                  color: visuals.isFreezing
+                    ? 'rgba(224, 242, 254, 0.94)'
+                    : '#E9D5FF',
+                  textTransform: 'capitalize',
+                  fontWeight: 600,
+                  fontSize: '0.92rem',
+                  maxWidth: 120,
+                }}
+              >
+                {weather}
+              </Typography>
+            )}
+          </Stack>
         </Box>
 
+        {/* 2x2 Bento Metric Tiles */}
         <Box
           sx={{
             width: '100%',
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
-            gap: 2,
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: { xs: 1.5, sm: 2 },
             textAlign: 'left',
           }}
         >
-          {metrics.map((metric) => (
+          {bentoMetrics.map((metric) => (
             <Box
               key={metric.label}
+              className="bento-metric-tile"
               sx={{
-                p: 2.25,
-                borderRadius: '16px',
-                background: 'rgba(17, 14, 46, 0.56)',
-                border: visuals.miniCardBorder,
+                borderRadius: '20px',
+                background: 'rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                padding: '16px',
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1} mb={0.75}>
-                {metric.icon}
+              <Stack direction="row" alignItems="center" spacing={1.25} mb={1}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: metric.badgeBg,
+                    border: metric.badgeBorder,
+                    flexShrink: 0,
+                  }}
+                >
+                  {metric.icon}
+                </Box>
                 <Typography
                   variant="body2"
                   sx={{
-                    color: visuals.isFreezing
-                      ? 'rgba(224, 242, 254, 0.92)'
-                      : '#E9D5FF',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
+                    color: '#E9D5FF',
+                    fontWeight: 500,
+                    fontSize: '14px',
                   }}
                 >
                   {metric.label}
@@ -516,10 +602,11 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
                 variant="h6"
                 component="p"
                 sx={{
-                  color: '#ffffff',
+                  color: '#FFFFFF',
                   fontWeight: 700,
-                  fontSize: { xs: '1.35rem', sm: '1.5rem' },
+                  fontSize: { xs: '1.35rem', sm: '1.55rem' },
                   lineHeight: 1.2,
+                  pl: 0.25,
                 }}
               >
                 {metric.value}
