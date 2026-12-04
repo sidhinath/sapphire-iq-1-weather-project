@@ -149,39 +149,63 @@ function WeatherApp() {
           gap: 2,
         }}
       >
-        <Box className="weather-header-title-group">
-          <Typography
-            variant="h3"
-            component="h1"
-            className="weather-gradient-title"
+        <Box
+          className="weather-header-brand"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '14px',
+            minWidth: 0,
+          }}
+        >
+          <Box
+            component="img"
+            src="/logo.png"
+            alt="Weather Forecast Logo"
+            className="weather-header-logo"
             sx={{
-              fontSize: { xs: '1.65rem', sm: '2.15rem' },
-              fontWeight: 800,
-              letterSpacing: '-0.5px',
-              background:
-                'linear-gradient(90deg, #FFFFFF 0%, #E9D5FF 70%, #C084FC 100%)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              color: 'transparent',
-              filter: 'drop-shadow(0 2px 14px rgba(192, 132, 252, 0.35))',
+              width: 52,
+              height: 52,
+              borderRadius: '14px',
+              objectFit: 'cover',
+              boxShadow: '0 6px 20px rgba(139, 92, 246, 0.35)',
+              flexShrink: 0,
             }}
-          >
-            Weather Forecast
-          </Typography>
-          <Typography
-            variant="body1"
-            className="weather-tagline"
-            sx={{
-              mt: 0.5,
-              color: '#C4B5FD',
-              fontSize: { xs: '0.85rem', sm: '0.95rem' },
-              fontWeight: 500,
-              lineHeight: 1.45,
-            }}
-          >
-            Real-Time Global Climate &amp; Forecast
-          </Typography>
+          />
+          <Box className="weather-header-title-group">
+            <Typography
+              variant="h3"
+              component="h1"
+              className="weather-gradient-title"
+              sx={{
+                fontSize: { xs: '1.65rem', sm: '2.15rem' },
+                fontWeight: 800,
+                letterSpacing: '-0.5px',
+                background:
+                  'linear-gradient(90deg, #FFFFFF 0%, #E9D5FF 70%, #C084FC 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                color: 'transparent',
+                filter: 'drop-shadow(0 2px 14px rgba(192, 132, 252, 0.35))',
+              }}
+            >
+              Weather Forecast
+            </Typography>
+            <Typography
+              variant="body1"
+              className="weather-tagline"
+              sx={{
+                mt: 0.5,
+                color: '#C4B5FD',
+                fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                fontWeight: 500,
+                lineHeight: 1.45,
+              }}
+            >
+              Real-Time Global Climate &amp; Forecast
+            </Typography>
+          </Box>
         </Box>
 
         <Box className="unit-toggle-pill">
