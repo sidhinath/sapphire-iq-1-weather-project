@@ -159,19 +159,25 @@ function WeatherApp() {
           }}
         >
           <Box
-            component="img"
-            src="/logo.png"
-            alt="Weather Forecast Logo"
-            className="weather-header-logo"
+            className="weather-header-logo-wrap"
             sx={{
               width: 52,
               height: 52,
               borderRadius: '14px',
-              objectFit: 'cover',
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               boxShadow: '0 6px 20px rgba(139, 92, 246, 0.35)',
               flexShrink: 0,
             }}
-          />
+          >
+            <img
+              src="/logo.png"
+              alt="Weather Forecast Logo"
+              className="weather-header-logo"
+            />
+          </Box>
           <Box className="weather-header-title-group">
             <Typography
               variant="h3"
