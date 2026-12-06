@@ -10,6 +10,7 @@ import {
   TextField,
   Tooltip,
 } from '@mui/material';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import Mic from '@mui/icons-material/Mic';
@@ -222,6 +223,41 @@ function SearchBox({
       // Storage can be unavailable (private mode or quota); keep history in memory.
     }
     setRecentSearches(updated);
+  }, []);
+
+  const handleRemoveRecentSearch = useCallback((event, labelToRemove) => {
+    event?.stopPropagation();
+    event?.preventDefault();
+
+    const latest = readRecentSearches();
+    const updated = latest.filter(
+      (item) => item.label.toLowerCase() !== labelToRemove.toLowerCase()
+    );
+
+    try {
+      if (updated.length === 0) {
+        window.localStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(
+          RECENT_SEARCHES_STORAGE_KEY,
+          JSON.stringify(updated)
+        );
+      }
+      window.dispatchEvent(new CustomEvent(RECENT_SEARCHES_EVENT));
+    } catch {
+      // Storage can be unavailable (private mode or quota); keep history in memory.
+    }
+    setRecentSearches(updated);
+  }, []);
+
+  const handleClearRecentSearches = useCallback(() => {
+    try {
+      window.localStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);
+      window.dispatchEvent(new CustomEvent(RECENT_SEARCHES_EVENT));
+    } catch {
+      // Storage can be unavailable (private mode or quota); keep history in memory.
+    }
+    setRecentSearches([]);
   }, []);
 
   const fetchAndSubmitWeather = async (target, { allowFuzzyFallback = false } = {}) => {
@@ -815,10 +851,26 @@ function SearchBox({
               size="small"
               clickable
               onClick={() => handleRecentSearch(entry)}
+              onDelete={(event) => handleRemoveRecentSearch(event, entry.label)}
+              deleteIcon={
+                <CloseRoundedIcon
+                  aria-label={`Remove ${entry.label} from recent searches`}
+                />
+              }
               className="search-history-chip"
               disabled={isBusy}
             />
           ))}
+          <Button
+            type="button"
+            size="small"
+            onClick={handleClearRecentSearches}
+            disabled={isBusy}
+            className="search-history-clear"
+            aria-label="Clear all recent searches"
+          >
+            Clear
+          </Button>
         </Box>
       )}
     </Box>

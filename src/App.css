@@ -365,9 +365,45 @@
 }
 
 .search-history-chip.MuiChip-root .MuiChip-label {
-  padding: 0 12px;
+  padding: 0 8px 0 12px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.search-history-chip.MuiChip-root .MuiChip-deleteIcon {
+  font-size: 14px;
+  margin: 0 6px 0 -2px;
+  color: rgba(216, 180, 254, 0.72);
+  border-radius: 50%;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.search-history-chip.MuiChip-root .MuiChip-deleteIcon:hover {
+  color: #ffffff;
+  background-color: rgba(168, 85, 247, 0.28);
+}
+
+.search-history-clear.MuiButton-root {
+  min-width: auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: rgba(196, 181, 253, 0.78);
+  background: transparent;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.search-history-clear.MuiButton-root:hover {
+  color: #ffffff;
+  background: rgba(168, 85, 247, 0.18);
+}
+
+.search-history-clear.MuiButton-root.Mui-disabled {
+  color: rgba(196, 181, 253, 0.35);
 }
 
 .search-history-chip.MuiChip-root:hover {
