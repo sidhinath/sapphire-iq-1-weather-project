@@ -499,8 +499,11 @@ function WeatherApp() {
     setLastUpdated(new Date());
     setApiError(null);
     if (meta?.correctedFrom) {
+      const displayCity = newInfo.country
+        ? `${newInfo.city}, ${newInfo.country}`
+        : newInfo.city;
       setCorrectionNote(
-        `Showing weather for ${newInfo.city} (corrected from "${meta.correctedFrom}")`
+        `Showing weather for ${displayCity} (matched from "${meta.correctedFrom}")`
       );
     } else {
       setCorrectionNote('');
@@ -528,7 +531,9 @@ function WeatherApp() {
         isAirQualityLoading: hasCoords,
         error: null,
         correctionNote: meta?.correctedFrom
-          ? `Showing weather for ${newInfo.city} (corrected from "${meta.correctedFrom}")`
+          ? `Showing weather for ${
+              newInfo.country ? `${newInfo.city}, ${newInfo.country}` : newInfo.city
+            } (matched from "${meta.correctedFrom}")`
           : '',
       },
     }));

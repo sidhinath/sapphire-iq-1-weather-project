@@ -3,6 +3,7 @@ const FORECAST_API_URL = 'https://api.openweathermap.org/data/2.5/forecast';
 const AIR_POLLUTION_API_URL =
   'https://api.openweathermap.org/data/2.5/air_pollution';
 const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0/direct';
+const NOMINATIM_API_URL = 'https://nominatim.openstreetmap.org/search';
 
 const COMPASS_DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -97,27 +98,129 @@ export const levenshteinDistance = (a, b) => {
   return dp[len1][len2];
 };
 
-const computeNameSimilarity = (query, item) => {
-  const q = query.trim().toLowerCase();
+const computeNameSimilarity = (queryVariants, item) => {
+  const variants = Array.isArray(queryVariants)
+    ? queryVariants
+    : [queryVariants];
   const candidateNames = [item.name, item.local_names?.en].filter(Boolean);
   let best = 0;
 
-  for (const rawName of candidateNames) {
-    const name = rawName.trim().toLowerCase();
-    if (!name) continue;
-    if (q === name) return 1;
+  for (const variant of variants) {
+    const q = String(variant ?? '').trim().toLowerCase();
+    if (!q) continue;
 
-    const maxLen = Math.max(q.length, name.length);
-    const dist = levenshteinDistance(q, name);
-    let score = 1 - dist / maxLen;
+    for (const rawName of candidateNames) {
+      const name = rawName.trim().toLowerCase();
+      if (!name) continue;
+      if (q === name) return 1;
 
-    if (q.length >= 3 && name.startsWith(q.slice(0, 3))) {
-      score += 0.08;
+      const maxLen = Math.max(q.length, name.length);
+      const dist = levenshteinDistance(q, name);
+      let score = 1 - dist / maxLen;
+
+      if (q.length >= 3 && name.startsWith(q.slice(0, 3))) {
+        score += 0.08;
+      }
+      best = Math.max(best, Math.min(1, score));
     }
-    best = Math.max(best, Math.min(1, score));
   }
 
   return best;
+};
+
+/**
+ * Normalize common Indian English spelling variations (e.g., "ee" -> "i",
+ * "oo" -> "u", "z" -> "j", repeated vowels/consonants) into canonical query text.
+ */
+export const normalizeIndianPhonetics = (query) => {
+  if (typeof query !== 'string') {
+    return '';
+  }
+
+  return query
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/ee+/g, 'i')
+    .replace(/ii+/g, 'i')
+    .replace(/oo+/g, 'u')
+    .replace(/uu+/g, 'u')
+    .replace(/aa+/g, 'a')
+    .replace(/ph/g, 'f')
+    .replace(/z/g, 'j')
+    .replace(/([a-z])\1+/g, '$1');
+};
+
+/**
+ * Generate deduplicated phonetic and Indian-English spelling variants for a query
+ * (e.g., "samsteepur" -> ["samstipur", "samastipur"], "hazipur" -> ["hajipur"]).
+ */
+export const generatePhoneticQueries = (query) => {
+  const raw = String(query ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  if (!raw) {
+    return [];
+  }
+
+  const variants = new Set();
+  const addVariant = (value) => {
+    const cleaned = value.trim().replace(/\s+/g, ' ');
+    if (cleaned.length >= 2 && cleaned !== raw) {
+      variants.add(cleaned);
+    }
+  };
+
+  const basePhonetic = normalizeIndianPhonetics(raw);
+  addVariant(basePhonetic);
+
+  const vowelNormalized = raw
+    .replace(/ee+/g, 'i')
+    .replace(/oo+/g, 'u')
+    .replace(/aa+/g, 'a');
+  addVariant(vowelNormalized);
+
+  const seeds = Array.from(new Set([basePhonetic, vowelNormalized, raw])).filter(
+    Boolean
+  );
+
+  for (const seed of seeds) {
+    if (seed.includes('z')) {
+      addVariant(seed.replace(/z/g, 'j'));
+      addVariant(seed.replace(/z/g, 'gh'));
+    }
+    if (seed.includes('j')) {
+      addVariant(seed.replace(/j/g, 'z'));
+    }
+    if (seed.startsWith('g') && !seed.startsWith('gh')) {
+      addVariant(`gh${seed.slice(1)}`);
+    }
+    if (/^b(?![h])/.test(seed)) {
+      addVariant(`bh${seed.slice(1)}`);
+    }
+    // Recover dropped 'a' inside heavy medial consonant clusters (e.g. "samstipur" -> "samastipur", "banglore" -> "bangalore")
+    const ASPIRATED_DIGRAPHS = ['gh', 'bh', 'dh', 'kh', 'ph', 'th', 'sh', 'ch'];
+    const insertedBeforeSecond = seed.replace(
+      /([bcdfghjklmnpqrstvwxyz])([bcdfghjklmnpqrstvwxyz]{2,})/g,
+      (match, first, rest, offset) =>
+        offset >= 1 && !ASPIRATED_DIGRAPHS.includes(first + rest[0])
+          ? `${first}a${rest}`
+          : match
+    );
+    addVariant(insertedBeforeSecond);
+
+    const insertedAfterSecond = seed.replace(
+      /([bcdfghjklmnpqrstvwxyz]{2})([bcdfghjklmnpqrstvwxyz]+)/g,
+      (match, pair, rest, offset) =>
+        offset >= 1 && !ASPIRATED_DIGRAPHS.includes(pair)
+          ? `${pair}a${rest}`
+          : match
+    );
+    addVariant(insertedAfterSecond);
+  }
+
+  return Array.from(variants);
 };
 
 /**
@@ -158,6 +261,74 @@ const dedupeAndMapGeoItems = (items, query = '') => {
   }
 
   return mapped;
+};
+
+const NOMINATIM_SETTLEMENT_TYPES = new Set([
+  'city',
+  'town',
+  'village',
+  'municipality',
+  'suburb',
+  'hamlet',
+]);
+
+const fetchNominatimSuggestions = async (query, signal) => {
+  const response = await fetch(
+    `${NOMINATIM_API_URL}?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`,
+    {
+      signal,
+      headers: { Accept: 'application/json' },
+    }
+  );
+
+  if (!response.ok) {
+    return [];
+  }
+
+  const items = await response.json();
+  if (!Array.isArray(items)) {
+    return [];
+  }
+
+  return items
+    .map((item) => {
+      const lat = Number.parseFloat(item?.lat);
+      const lon = Number.parseFloat(item?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        return null;
+      }
+
+      const address = item.address ?? {};
+      const name =
+        address.city ||
+        address.town ||
+        address.village ||
+        address.municipality ||
+        item.name ||
+        String(item.display_name ?? '').split(',')[0]?.trim();
+
+      if (!name) {
+        return null;
+      }
+
+      const state = address.state || address.state_district || address.county || '';
+      const country = address.country_code
+        ? String(address.country_code).toUpperCase()
+        : address.country || '';
+
+      return {
+        name,
+        state,
+        country,
+        lat,
+        lon,
+        isSettlement: NOMINATIM_SETTLEMENT_TYPES.has(
+          String(item.addresstype ?? item.type ?? '').toLowerCase()
+        ),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Number(b.isSettlement) - Number(a.isSettlement));
 };
 
 const fetchGeoDirect = async (query, limit, apiKey, signal) => {
@@ -219,50 +390,101 @@ const buildLocationQueryParams = (cityOrLocation) => {
 
 /**
  * Fetch up to 5 deduplicated city suggestions from OpenWeatherMap Direct Geocoding API.
- * Falls back to prefix (3-4 chars) + fuzzy Levenshtein ranking when exact lookup returns 0 results.
+ * Expands Indian-English phonetic variants, falls back to prefix/Levenshtein probes,
+ * and queries OpenStreetMap Nominatim when OpenWeatherMap returns no matches.
  */
 export const getCitySuggestions = async (query, signal) => {
   const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
   const trimmed = query?.trim() ?? '';
-  if (!apiKey || !trimmed) {
+  if (!trimmed) {
     return [];
   }
 
+  const phoneticQueries = generatePhoneticQueries(trimmed);
+  const similarityTargets = [trimmed, ...phoneticQueries];
+  const minSimilarity = trimmed.length <= 5 ? 0.55 : 0.5;
+  const collectedItems = [];
+
   try {
-    const exactItems = await fetchGeoDirect(trimmed, 5, apiKey, signal);
-    if (exactItems.length > 0) {
-      return dedupeAndMapGeoItems(exactItems, trimmed);
-    }
-
-    const prefix4 = trimmed.slice(0, 4);
-    const collectedItems = [];
-
-    if (prefix4.length >= 3) {
-      const prefixItems = await fetchGeoDirect(prefix4, 10, apiKey, signal);
-      collectedItems.push(...prefixItems);
-    }
-
-    const minSimilarity = trimmed.length <= 5 ? 0.55 : 0.5;
-    let ranked = dedupeAndMapGeoItems(collectedItems, trimmed)
-      .filter((item) => item.score >= minSimilarity)
-      .sort((a, b) => b.score - a.score);
-
-    if (ranked.length === 0) {
-      const probes = buildSpellingProbes(trimmed).slice(0, 4);
-      const probeResults = await Promise.all(
-        probes.map((probe) =>
-          fetchGeoDirect(probe, 10, apiKey, signal).catch(() => [])
-        )
-      );
-      for (const items of probeResults) {
-        collectedItems.push(...items);
+    if (apiKey) {
+      const exactItems = await fetchGeoDirect(trimmed, 5, apiKey, signal);
+      if (exactItems.length > 0) {
+        return dedupeAndMapGeoItems(exactItems, similarityTargets);
       }
-      ranked = dedupeAndMapGeoItems(collectedItems, trimmed)
+
+      if (phoneticQueries.length > 0) {
+        const phoneticResults = await Promise.all(
+          phoneticQueries.slice(0, 4).map((variant) =>
+            fetchGeoDirect(variant, 5, apiKey, signal).catch(() => [])
+          )
+        );
+        for (const items of phoneticResults) {
+          collectedItems.push(...items);
+        }
+      }
+
+      let ranked = dedupeAndMapGeoItems(collectedItems, similarityTargets)
         .filter((item) => item.score >= minSimilarity)
         .sort((a, b) => b.score - a.score);
+
+      if (ranked.length > 0) {
+        return ranked.slice(0, 5);
+      }
+
+      const prefix4 = trimmed.slice(0, 4);
+      if (prefix4.length >= 3) {
+        const prefixItems = await fetchGeoDirect(prefix4, 10, apiKey, signal);
+        collectedItems.push(...prefixItems);
+      }
+
+      ranked = dedupeAndMapGeoItems(collectedItems, similarityTargets)
+        .filter((item) => item.score >= minSimilarity)
+        .sort((a, b) => b.score - a.score);
+
+      if (ranked.length === 0) {
+        const probes = buildSpellingProbes(trimmed).slice(0, 4);
+        const probeResults = await Promise.all(
+          probes.map((probe) =>
+            fetchGeoDirect(probe, 10, apiKey, signal).catch(() => [])
+          )
+        );
+        for (const items of probeResults) {
+          collectedItems.push(...items);
+        }
+        ranked = dedupeAndMapGeoItems(collectedItems, similarityTargets)
+          .filter((item) => item.score >= minSimilarity)
+          .sort((a, b) => b.score - a.score);
+      }
+
+      if (ranked.length > 0) {
+        return ranked.slice(0, 5);
+      }
     }
 
-    return ranked.slice(0, 5);
+    // Free OpenStreetMap Nominatim fallback (no API key needed) for smaller towns, villages, or phonetic typos
+    const nominatimCandidates = Array.from(
+      new Set([trimmed, ...phoneticQueries])
+    ).slice(0, 4);
+
+    for (const candidate of nominatimCandidates) {
+      if (signal?.aborted) {
+        break;
+      }
+      const nominatimItems = await fetchNominatimSuggestions(
+        candidate,
+        signal
+      ).catch(() => []);
+      if (nominatimItems.length > 0) {
+        const mapped = dedupeAndMapGeoItems(nominatimItems, similarityTargets)
+          .filter((item) => item.score >= 0.45)
+          .sort((a, b) => b.score - a.score);
+        if (mapped.length > 0) {
+          return mapped.slice(0, 5);
+        }
+      }
+    }
+
+    return [];
   } catch (error) {
     if (error.name !== 'AbortError') {
       console.error('Failed to fetch city suggestions:', error);
@@ -301,12 +523,21 @@ export const getWeatherInfo = async (cityOrLocation) => {
 
     const jsonResponse = await response.json();
 
+    const fallbackName =
+      typeof cityOrLocation === 'object' && cityOrLocation !== null
+        ? cityOrLocation.name || ''
+        : '';
+    const fallbackCountry =
+      typeof cityOrLocation === 'object' && cityOrLocation !== null
+        ? cityOrLocation.country || ''
+        : '';
+
     return {
       status: response.status,
       error: null,
       data: {
-        city: jsonResponse.name,
-        country: jsonResponse.sys?.country ?? '',
+        city: jsonResponse.name || fallbackName,
+        country: jsonResponse.sys?.country ?? fallbackCountry,
         sunrise: jsonResponse.sys?.sunrise,
         sunset: jsonResponse.sys?.sunset,
         timezone: jsonResponse.timezone ?? 0,
