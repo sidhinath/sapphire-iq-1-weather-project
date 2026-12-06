@@ -613,3 +613,188 @@
   align-items: center;
   padding: 16px 8px;
 }
+
+/* =========================================================
+   Live Air Quality (AQI) Glass Card
+   ========================================================= */
+
+.aqi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aqi-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--aqi-color);
+  background: var(--aqi-background);
+  border: 1px solid var(--aqi-border);
+  box-shadow:
+    0 0 16px var(--aqi-glow),
+    inset 0 0 10px rgba(255, 255, 255, 0.04);
+}
+
+.aqi-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aqi-color);
+  box-shadow: 0 0 8px var(--aqi-color);
+  animation: aqi-pulse 2.2s ease-in-out infinite;
+}
+
+.aqi-card .aqi-value {
+  margin: 0;
+  font-size: 3.1rem;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+  text-shadow: 0 0 26px var(--aqi-glow);
+  transition: text-shadow 0.3s ease;
+}
+
+.aqi-card .aqi-value-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #E9D5FF;
+}
+
+.aqi-card .aqi-value-caption {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(233, 213, 255, 0.6);
+}
+
+.aqi-scale {
+  width: 100%;
+}
+
+.aqi-scale-track-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.aqi-scale-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 4px rgba(5, 3, 16, 0.6);
+}
+
+.aqi-scale-gradient {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.3s ease;
+}
+
+.aqi-scale-unreached {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(9, 6, 28, 0.62);
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aqi-scale-thumb {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--aqi-color);
+  box-shadow:
+    0 0 0 3px rgba(10, 8, 28, 0.65),
+    0 0 16px var(--aqi-glow);
+  transform: translate(-50%, -50%);
+  transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2;
+}
+
+.aqi-card .aqi-scale-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(233, 213, 255, 0.52);
+}
+
+.aqi-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.aqi-tile {
+  gap: 7px;
+  padding: 13px 16px;
+  border-radius: 18px;
+}
+
+.aqi-card .aqi-tile-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #C4B5FD;
+}
+
+.aqi-card .aqi-tile-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+}
+
+.aqi-card .aqi-tile-unit {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(233, 213, 255, 0.68);
+}
+
+@keyframes aqi-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqi-badge-dot {
+    animation: none;
+  }
+
+  .aqi-scale-unreached,
+  .aqi-scale-thumb {
+    transition: none;
+  }
+}

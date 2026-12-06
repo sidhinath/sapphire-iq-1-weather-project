@@ -1,5 +1,7 @@
 const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather';
 const FORECAST_API_URL = 'https://api.openweathermap.org/data/2.5/forecast';
+const AIR_POLLUTION_API_URL =
+  'https://api.openweathermap.org/data/2.5/air_pollution';
 const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0/direct';
 
 export const convertTemp = (celsius, unit) => {
@@ -357,5 +359,83 @@ export const getForecastInfo = async (cityOrLocation) => {
   } catch (error) {
     console.error('Failed to fetch forecast information:', error);
     return [];
+  }
+};
+
+/**
+ * Fetch current pollutant concentrations for a coordinate pair from the
+ * OpenWeatherMap Air Pollution API. The dashboard derives the 0–500 US AQI
+ * from `pm2_5` via calculateAQI(); `owmAqi` is the API's own 1–5 index.
+ */
+export const getAirQualityInfo = async (lat, lon) => {
+  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  const hasCoords =
+    typeof lat === 'number' &&
+    Number.isFinite(lat) &&
+    typeof lon === 'number' &&
+    Number.isFinite(lon);
+
+  if (!apiKey || !hasCoords) {
+    return {
+      status: 0,
+      error: 'Air quality data is unavailable for this location.',
+      data: null,
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `${AIR_POLLUTION_API_URL}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&appid=${apiKey}`
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      return {
+        status: response.status,
+        error:
+          errorData.message ||
+          `Air pollution API request failed (${response.status}).`,
+        data: null,
+      };
+    }
+
+    const jsonResponse = await response.json();
+    const entry = Array.isArray(jsonResponse.list)
+      ? jsonResponse.list[0]
+      : null;
+
+    if (!entry) {
+      return {
+        status: response.status,
+        error: 'No air quality data returned for this location.',
+        data: null,
+      };
+    }
+
+    const components = entry.components ?? {};
+
+    return {
+      status: response.status,
+      error: null,
+      data: {
+        owmAqi: entry.main?.aqi,
+        pm2_5: components.pm2_5,
+        pm10: components.pm10,
+        o3: components.o3,
+        no2: components.no2,
+        so2: components.so2,
+        co: components.co,
+        dt: entry.dt,
+      },
+    };
+  } catch (error) {
+    console.error('Failed to fetch air quality information:', error);
+    return {
+      status: 0,
+      error:
+        error.message ||
+        'Network error while fetching air quality data. Please try again.',
+      data: null,
+    };
   }
 };

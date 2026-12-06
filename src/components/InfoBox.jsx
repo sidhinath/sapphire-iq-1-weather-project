@@ -413,8 +413,12 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
 
       <Stack
         spacing={3}
-        justifyContent="space-between"
-        sx={{ position: 'relative', zIndex: 2, flexGrow: 1 }}
+        sx={{
+          position: 'relative',
+          zIndex: 2,
+          flexGrow: 1,
+          justifyContent: 'space-between',
+        }}
       >
         {/* Split Hero Top Section */}
         <Box
@@ -429,8 +433,7 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
           {/* Left Side: City Badge, Hero Temperature, Feels Like Pill */}
           <Stack
             spacing={1.25}
-            alignItems="flex-start"
-            sx={{ minWidth: 0, textAlign: 'left' }}
+            sx={{ minWidth: 0, textAlign: 'left', alignItems: 'flex-start' }}
           >
             <Box
               sx={{
@@ -512,8 +515,7 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
           {/* Right Side: Glowing Weather Icon Aura Circle + Condition */}
           <Stack
             spacing={1}
-            alignItems="center"
-            sx={{ flexShrink: 0, textAlign: 'center' }}
+            sx={{ flexShrink: 0, textAlign: 'center', alignItems: 'center' }}
           >
             <Box
               sx={{
@@ -575,7 +577,11 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
                 padding: '16px 18px',
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1.25}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{ alignItems: 'center' }}
+              >
                 <Box
                   sx={{
                     width: 34,

@@ -12,13 +12,22 @@ import '../App.css';
 import CompanionPanel from './CompanionPanel';
 import InfoBox from './InfoBox';
 import SearchBox from './SearchBox';
-import { getForecastInfo, getWeatherInfo } from '../utils/weatherApi';
+import {
+  getAirQualityInfo,
+  getForecastInfo,
+  getWeatherInfo,
+} from '../utils/weatherApi';
 
 const DEFAULT_CITY = 'New Delhi';
 
 function WeatherApp() {
   const [weatherInfo, setWeatherInfo] = useState(null);
   const [forecast, setForecast] = useState([]);
+  const [airQualityState, setAirQualityState] = useState({
+    lat: null,
+    lon: null,
+    data: null,
+  });
   const [lastUpdated, setLastUpdated] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
@@ -83,6 +92,41 @@ function WeatherApp() {
     };
   }, [updateInfo]);
 
+  useEffect(() => {
+    const lat = weatherInfo?.lat;
+    const lon = weatherInfo?.lon;
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return undefined;
+    }
+
+    let isCurrent = true;
+
+    getAirQualityInfo(lat, lon).then((result) => {
+      if (!isCurrent) {
+        return;
+      }
+      setAirQualityState({
+        lat,
+        lon,
+        data: result.data ?? null,
+      });
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [weatherInfo?.lat, weatherInfo?.lon]);
+
+  const hasAirQualityCoords =
+    Number.isFinite(weatherInfo?.lat) && Number.isFinite(weatherInfo?.lon);
+  const isAirQualityCurrent =
+    hasAirQualityCoords &&
+    airQualityState.lat === weatherInfo.lat &&
+    airQualityState.lon === weatherInfo.lon;
+  const isAirQualityLoading = hasAirQualityCoords && !isAirQualityCurrent;
+  const airQuality = isAirQualityCurrent ? airQualityState.data : null;
+
   const formattedTimestamp = lastUpdated
     ? lastUpdated.toLocaleTimeString([], {
         hour: '2-digit',
@@ -94,12 +138,12 @@ function WeatherApp() {
   return (
     <Stack
       spacing={3}
-      alignItems="center"
       sx={{
         width: '100%',
         maxWidth: '1120px',
         margin: '0 auto',
         padding: { xs: '16px', sm: '24px' },
+        alignItems: 'center',
       }}
     >
       {/* Top Header Row */}
@@ -294,7 +338,7 @@ function WeatherApp() {
 
       {/* 2-Column Bento Dashboard Grid */}
       {isInitialLoading && !weatherInfo ? (
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 6 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 6 }}>
           <CircularProgress size={22} sx={{ color: '#d8b4fe' }} />
           <Typography
             variant="body2"
@@ -320,6 +364,8 @@ function WeatherApp() {
               weatherInfo={weatherInfo}
               forecast={forecast}
               unit={unit}
+              airQuality={airQuality}
+              isAirQualityLoading={isAirQualityLoading}
             />
           </Box>
         )

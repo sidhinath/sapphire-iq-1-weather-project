@@ -10,6 +10,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import WbSunnyIcon from '@mui/icons-material/WbSunny';
 import WbTwilightIcon from '@mui/icons-material/WbTwilight';
 import '../App.css';
+import AirQualityCard from './AirQualityCard';
 import { formatCityTime, formatTemp } from '../utils/weatherApi';
 
 const renderMiniWeatherIcon = ({ temp, weather, weatherMain }) => {
@@ -37,7 +38,13 @@ const renderMiniWeatherIcon = ({ temp, weather, weatherMain }) => {
   return <CloudIcon sx={{ ...baseSx, color: '#E9D5FF' }} />;
 };
 
-function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
+function CompanionPanel({
+  weatherInfo,
+  forecast = [],
+  unit = 'C',
+  airQuality = null,
+  isAirQualityLoading = false,
+}) {
   if (!weatherInfo) {
     return null;
   }
@@ -113,7 +120,7 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
           color: '#FFFFFF',
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <ScheduleRoundedIcon sx={{ fontSize: 19, color: '#C4B5FD' }} />
           <Typography
             variant="subtitle1"
@@ -187,7 +194,13 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
         )}
       </Paper>
 
-      {/* Card 2: Sun & Atmosphere Card */}
+      {/* Card 2: Live Air Quality (AQI & Particulate Matter) */}
+      <AirQualityCard
+        airQuality={airQuality}
+        isLoading={isAirQualityLoading}
+      />
+
+      {/* Card 3: Sun & Atmosphere Card */}
       <Paper
         elevation={0}
         className="bento-companion-card bento-companion-card--grow"
@@ -206,7 +219,11 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
           color: '#FFFFFF',
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={1} mb={2}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', mb: 2 }}
+        >
           <WbTwilightIcon sx={{ fontSize: 19, color: '#FBBF24' }} />
           <Typography
             variant="subtitle1"
@@ -240,7 +257,11 @@ function CompanionPanel({ weatherInfo, forecast = [], unit = 'C' }) {
                 padding: '16px 18px',
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={1.25}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{ alignItems: 'center' }}
+              >
                 <Box
                   sx={{
                     width: 34,
