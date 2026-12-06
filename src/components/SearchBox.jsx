@@ -327,7 +327,7 @@ function SearchBox({
       (geoError) => {
         setIsLocating(false);
         const messages = {
-          1: 'Location access was denied. Please allow location permission and try again.',
+          1: 'Location access is blocked. Tap the lock/settings icon in your browser address bar to allow Location, or search your city manually.',
           2: 'Unable to determine your current location right now. Please try again.',
           3: 'Getting your location timed out. Please try again.',
         };
@@ -598,7 +598,7 @@ function SearchBox({
             },
             '& .MuiOutlinedInput-root, &.MuiAutocomplete-hasClearIcon .MuiOutlinedInput-root, &.MuiAutocomplete-hasPopupIcon .MuiOutlinedInput-root':
               {
-                padding: '6px 8px 6px 18px',
+                padding: { xs: '5px 6px 5px 12px', sm: '6px 8px 6px 18px' },
               },
           }}
           renderInput={(params) => (
@@ -621,8 +621,16 @@ function SearchBox({
                   ...params.slotProps.input,
                   startAdornment: (
                     <>
-                      <InputAdornment position="start" sx={{ pl: 0.25 }}>
-                        <SearchIcon sx={{ color: 'rgba(216, 180, 254, 0.85)' }} />
+                      <InputAdornment
+                        position="start"
+                        sx={{ pl: { xs: 0, sm: 0.25 }, mr: { xs: 0.5, sm: 1 } }}
+                      >
+                        <SearchIcon
+                          sx={{
+                            color: 'rgba(216, 180, 254, 0.85)',
+                            fontSize: { xs: 20, sm: 24 },
+                          }}
+                        />
                       </InputAdornment>
                       {params.slotProps.input.startAdornment}
                     </>
@@ -671,7 +679,12 @@ function SearchBox({
                           className="search-pill-button"
                           sx={{
                             borderRadius: '999px',
-                            padding: compact ? '9px 18px' : '10px 24px',
+                            padding: {
+                              xs: '8px 16px',
+                              sm: compact ? '9px 18px' : '10px 24px',
+                            },
+                            fontSize: { xs: '14px', sm: '0.875rem' },
+                            minWidth: 0,
                             textTransform: 'none',
                             fontWeight: 600,
                             color: '#ffffff',
@@ -718,7 +731,7 @@ function SearchBox({
                   border: '1px solid rgba(196, 181, 253, 0.25)',
                   boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.15)',
                   color: '#ffffff',
-                  padding: '6px 8px 6px 18px',
+                  padding: { xs: '5px 6px 5px 12px', sm: '6px 8px 6px 18px' },
                   transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
                   '& fieldset': {
                     border: 'none',
@@ -737,7 +750,8 @@ function SearchBox({
                 },
                 '& .MuiOutlinedInput-root .MuiAutocomplete-input': {
                   color: '#ffffff',
-                  padding: '6px 6px',
+                  padding: { xs: '6px 2px', sm: '6px 6px' },
+                  fontSize: { xs: '0.92rem', sm: '1rem' },
                   '&::placeholder': {
                     color: 'rgba(255, 255, 255, 0.65)',
                     opacity: 1,

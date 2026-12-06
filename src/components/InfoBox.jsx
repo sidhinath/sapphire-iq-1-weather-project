@@ -310,7 +310,7 @@ function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        p: { xs: 2.75, sm: 3.5 },
+        p: { xs: 2.25, sm: 3.5 },
         borderRadius: '28px',
         background: 'rgba(20, 16, 52, 0.78)',
         border: '1px solid rgba(255, 255, 255, 0.14)',
@@ -497,22 +497,22 @@ function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
-                gap: '12px',
+                gap: { xs: '10px', sm: '12px' },
                 borderRadius: '20px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                padding: '18px',
+                padding: { xs: '14px 12px', sm: '18px' },
               }}
             >
               <Stack
                 direction="row"
-                spacing={1.25}
-                sx={{ alignItems: 'center' }}
+                spacing={{ xs: 0.9, sm: 1.25 }}
+                sx={{ alignItems: 'center', minWidth: 0, maxWidth: '100%' }}
               >
                 <Box
                   sx={{
-                    width: 34,
-                    height: 34,
+                    width: { xs: 28, sm: 34 },
+                    height: { xs: 28, sm: 34 },
                     borderRadius: '10px',
                     display: 'flex',
                     alignItems: 'center',
@@ -526,11 +526,13 @@ function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
                 </Box>
                 <Typography
                   variant="body2"
+                  className="bento-metric-label"
                   sx={{
                     color: '#E9D5FF',
                     fontWeight: 500,
-                    fontSize: '15px',
+                    fontSize: { xs: '13px', sm: '15px' },
                     lineHeight: 1.3,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {metric.label}
@@ -543,7 +545,7 @@ function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
                 sx={{
                   color: '#FFFFFF',
                   fontWeight: 700,
-                  fontSize: '22px',
+                  fontSize: { xs: '18px', sm: '22px' },
                   lineHeight: 1.2,
                   m: 0,
                 }}

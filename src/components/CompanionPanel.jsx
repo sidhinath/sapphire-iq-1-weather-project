@@ -254,18 +254,18 @@ function CompanionPanel({
                 borderRadius: '20px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                padding: '16px 18px',
+                padding: { xs: '14px 12px', sm: '16px 18px' },
               }}
             >
               <Stack
                 direction="row"
-                spacing={1.25}
+                spacing={{ xs: 0.9, sm: 1.25 }}
                 sx={{ alignItems: 'center' }}
               >
                 <Box
                   sx={{
-                    width: 34,
-                    height: 34,
+                    width: { xs: 30, sm: 34 },
+                    height: { xs: 30, sm: 34 },
                     borderRadius: '10px',
                     display: 'flex',
                     alignItems: 'center',
@@ -279,10 +279,12 @@ function CompanionPanel({
                 </Box>
                 <Typography
                   variant="body2"
+                  className="bento-metric-label"
                   sx={{
                     color: '#E9D5FF',
                     fontWeight: 500,
-                    fontSize: '14px',
+                    fontSize: { xs: '13px', sm: '14px' },
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {tile.label}

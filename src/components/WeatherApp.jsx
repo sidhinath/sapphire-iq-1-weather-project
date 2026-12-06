@@ -282,7 +282,13 @@ function CompareCityCard({ slotKey, slot, unit, winners }) {
               </Box>
               <Typography
                 variant="body2"
-                sx={{ color: '#E9D5FF', fontWeight: 500, fontSize: '0.86rem' }}
+                className="bento-metric-label"
+                sx={{
+                  color: '#E9D5FF',
+                  fontWeight: 500,
+                  fontSize: { xs: '13px', sm: '0.86rem' },
+                  whiteSpace: 'nowrap',
+                }}
               >
                 Humidity
               </Typography>
@@ -317,7 +323,13 @@ function CompareCityCard({ slotKey, slot, unit, winners }) {
               </Box>
               <Typography
                 variant="body2"
-                sx={{ color: '#E9D5FF', fontWeight: 500, fontSize: '0.86rem' }}
+                className="bento-metric-label"
+                sx={{
+                  color: '#E9D5FF',
+                  fontWeight: 500,
+                  fontSize: { xs: '13px', sm: '0.86rem' },
+                  whiteSpace: 'nowrap',
+                }}
               >
                 Wind Speed
               </Typography>
