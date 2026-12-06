@@ -4,6 +4,17 @@ const AIR_POLLUTION_API_URL =
   'https://api.openweathermap.org/data/2.5/air_pollution';
 const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0/direct';
 
+const COMPASS_DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+export const formatWindDirection = (deg) => {
+  if (typeof deg !== 'number' || !Number.isFinite(deg)) {
+    return '--';
+  }
+  const normalized = ((deg % 360) + 360) % 360;
+  const index = Math.round(normalized / 45) % 8;
+  return `${COMPASS_DIRECTIONS[index]} (${Math.round(normalized)}°)`;
+};
+
 export const convertTemp = (celsius, unit) => {
   if (typeof celsius !== 'number' || Number.isNaN(celsius)) {
     return null;
@@ -309,6 +320,8 @@ export const getWeatherInfo = async (cityOrLocation) => {
         weather: jsonResponse.weather?.[0]?.description ?? '',
         weatherMain: jsonResponse.weather?.[0]?.main ?? '',
         windSpeed: jsonResponse.wind?.speed,
+        windDeg: jsonResponse.wind?.deg,
+        clouds: jsonResponse.clouds?.all,
         lat: jsonResponse.coord?.lat,
         lon: jsonResponse.coord?.lon,
       },

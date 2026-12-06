@@ -2,10 +2,13 @@ import { Box, Paper, Stack, Typography } from '@mui/material';
 import AirRoundedIcon from '@mui/icons-material/AirRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
+import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
 import '../App.css';
-import { formatTemp } from '../utils/weatherApi';
+import { calculateAQI } from '../utils/airQuality';
+import { formatTemp, formatWindDirection } from '../utils/weatherApi';
 import { getHeroTempStyle, getWeatherTheme } from '../utils/weatherTheme';
 
 const STAR_PARTICLES = [
@@ -169,7 +172,51 @@ function WeatherScene({ sceneType }) {
   );
 }
 
-function InfoBox({ weatherInfo, unit = 'C' }) {
+const getSmartAdvisory = ({ aqi, temp, weather, weatherMain }) => {
+  const conditionText = `${weatherMain ?? ''} ${weather ?? ''}`.toLowerCase();
+
+  if (typeof aqi === 'number' && aqi > 150) {
+    return {
+      tone: 'danger',
+      message: '⚠️ Air quality is unhealthy — consider wearing a mask outdoors',
+    };
+  }
+
+  if (typeof aqi === 'number' && aqi > 100) {
+    return {
+      tone: 'warning',
+      message: '😷 Sensitive air quality — limit prolonged outdoor exertion',
+    };
+  }
+
+  if (/thunder|storm|lightning|rain|drizzle|shower/.test(conditionText)) {
+    return {
+      tone: 'info',
+      message: '☔ Wet weather ahead — carry an umbrella before stepping out',
+    };
+  }
+
+  if (typeof temp === 'number' && !Number.isNaN(temp) && temp > 34) {
+    return {
+      tone: 'warm',
+      message: '☀️ High heat alert — stay hydrated and seek shade at midday',
+    };
+  }
+
+  if (typeof temp === 'number' && !Number.isNaN(temp) && temp < 15) {
+    return {
+      tone: 'cool',
+      message: '🧥 Chilly weather — wear warm layers',
+    };
+  }
+
+  return {
+    tone: 'pleasant',
+    message: '✨ Pleasant conditions — great time to be outdoors',
+  };
+};
+
+function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
   if (!weatherInfo) {
     return null;
   }
@@ -185,11 +232,15 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
     weather,
     weatherMain,
     windSpeed,
+    windDeg,
+    clouds,
   } = weatherInfo;
 
   const heroTempStyle = getHeroTempStyle(temp);
   const visuals = getWeatherTheme({ temp, weather, weatherMain });
   const locationLabel = country ? `${city}, ${country}` : city;
+  const aqi = calculateAQI(airQuality?.pm2_5);
+  const advisory = getSmartAdvisory({ aqi, temp, weather, weatherMain });
 
   const bentoMetrics = [
     {
@@ -227,6 +278,23 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
       icon: <ArrowUpwardRoundedIcon sx={{ fontSize: 19, color: '#FF6B6B' }} />,
       badgeBg: 'rgba(255, 107, 107, 0.16)',
       badgeBorder: '1px solid rgba(255, 107, 107, 0.34)',
+    },
+    {
+      label: 'Cloudiness',
+      value:
+        typeof clouds === 'number' && !Number.isNaN(clouds)
+          ? `${clouds}%`
+          : '--',
+      icon: <CloudOutlinedIcon sx={{ fontSize: 19, color: '#A5B4FC' }} />,
+      badgeBg: 'rgba(129, 140, 248, 0.18)',
+      badgeBorder: '1px solid rgba(165, 180, 252, 0.34)',
+    },
+    {
+      label: 'Wind Direction',
+      value: formatWindDirection(windDeg),
+      icon: <ExploreOutlinedIcon sx={{ fontSize: 19, color: '#FDE047' }} />,
+      badgeBg: 'rgba(250, 204, 21, 0.15)',
+      badgeBorder: '1px solid rgba(253, 224, 71, 0.32)',
     },
   ];
 
@@ -395,8 +463,24 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
           </Stack>
         </Box>
 
-        {/* 2x2 Bento Metric Tiles */}
+        {/* Middle Section: Smart Weather & Air Advisory Banner */}
         <Box
+          role="status"
+          aria-live="polite"
+          className={`bento-advisory-banner bento-advisory-banner--${advisory.tone}`}
+        >
+          <Typography
+            variant="body2"
+            component="p"
+            className="bento-advisory-text"
+          >
+            {advisory.message}
+          </Typography>
+        </Box>
+
+        {/* 2x3 Bento Metric Tiles */}
+        <Box
+          className="bento-metrics-grid"
           sx={{
             width: '100%',
             display: 'grid',
@@ -408,16 +492,16 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
           {bentoMetrics.map((metric) => (
             <Box
               key={metric.label}
-              className="bento-metric-tile"
+              className="bento-metric-tile bento-metric-tile--hero"
               sx={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
-                gap: '10px',
+                gap: '12px',
                 borderRadius: '20px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                padding: '16px 18px',
+                padding: '18px',
               }}
             >
               <Stack
@@ -445,7 +529,8 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
                   sx={{
                     color: '#E9D5FF',
                     fontWeight: 500,
-                    fontSize: '14px',
+                    fontSize: '15px',
+                    lineHeight: 1.3,
                   }}
                 >
                   {metric.label}
@@ -458,7 +543,7 @@ function InfoBox({ weatherInfo, unit = 'C' }) {
                 sx={{
                   color: '#FFFFFF',
                   fontWeight: 700,
-                  fontSize: { xs: '1.35rem', sm: '1.55rem' },
+                  fontSize: '22px',
                   lineHeight: 1.2,
                   m: 0,
                 }}

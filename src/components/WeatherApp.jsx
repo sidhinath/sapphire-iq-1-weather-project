@@ -977,7 +977,11 @@ function WeatherApp() {
                   gap: '24px',
                 }}
               >
-                <InfoBox weatherInfo={weatherInfo} unit={unit} />
+                <InfoBox
+                  weatherInfo={weatherInfo}
+                  unit={unit}
+                  airQuality={airQuality}
+                />
                 <CompanionPanel
                   weatherInfo={weatherInfo}
                   forecast={forecast}

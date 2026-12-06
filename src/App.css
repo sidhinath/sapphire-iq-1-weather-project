@@ -678,6 +678,56 @@
     0 0 30px rgba(139, 92, 246, 0.15);
 }
 
+.bento-advisory-banner {
+  width: 100%;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(196, 181, 253, 0.2);
+  padding: 14px 16px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.bento-advisory-banner--danger {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.09);
+}
+
+.bento-advisory-banner--warning {
+  border-color: rgba(251, 146, 60, 0.42);
+  background: rgba(251, 146, 60, 0.09);
+}
+
+.bento-advisory-banner--info {
+  border-color: rgba(96, 165, 250, 0.38);
+  background: rgba(59, 130, 246, 0.09);
+}
+
+.bento-advisory-banner--warm {
+  border-color: rgba(251, 191, 36, 0.38);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.bento-advisory-banner--cool {
+  border-color: rgba(125, 211, 252, 0.36);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.bento-advisory-banner--pleasant {
+  border-color: rgba(196, 181, 253, 0.24);
+}
+
+.bento-advisory-text.MuiTypography-root {
+  margin: 0;
+  color: #F5F3FF;
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+}
+
 .bento-metric-tile {
   display: flex;
   flex-direction: column;
@@ -688,6 +738,11 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 16px 18px;
   transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.bento-metric-tile--hero {
+  gap: 12px;
+  padding: 18px;
 }
 
 .bento-metric-tile:hover {
