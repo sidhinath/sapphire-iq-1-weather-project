@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Autocomplete,
   Box,
@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
+import Mic from '@mui/icons-material/Mic';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import SearchIcon from '@mui/icons-material/Search';
 import '../App.css';
@@ -20,9 +21,46 @@ import {
   getForecastInfo,
   getWeatherInfo,
 } from '../utils/weatherApi';
+import {
+  cleanVoiceTranscript,
+  getSpeechRecognitionConstructor,
+} from '../utils/voiceSearch';
 
 const RECENT_SEARCHES_STORAGE_KEY = 'weather-app.recent-searches';
+const RECENT_SEARCHES_EVENT = 'weather-app:recent-searches-updated';
 const MAX_RECENT_SEARCHES = 5;
+
+const SEARCH_TOOLTIP_SLOT_PROPS = {
+  tooltip: {
+    sx: {
+      backgroundColor: 'rgba(24, 20, 58, 0.96)',
+      border: '1px solid rgba(196, 181, 253, 0.28)',
+      borderRadius: '10px',
+      fontSize: '0.78rem',
+      fontWeight: 500,
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+    },
+  },
+  arrow: {
+    sx: { color: 'rgba(24, 20, 58, 0.96)' },
+  },
+};
+
+const releaseRecognition = (recognition) => {
+  if (!recognition) {
+    return;
+  }
+  recognition.onstart = null;
+  recognition.onresult = null;
+  recognition.onerror = null;
+  recognition.onend = null;
+  try {
+    recognition.abort();
+  } catch {
+    // The recognition instance may already have stopped.
+  }
+};
 
 const normalizeRecentEntry = (entry) => {
   if (typeof entry === 'string') {
@@ -83,13 +121,17 @@ function SearchBox({
   onError,
   placeholder = 'Search city...',
   buttonLabel = 'Search',
+  compact = false,
 }) {
   const [city, setCity] = useState('');
   const [options, setOptions] = useState([]);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [recentSearches, setRecentSearches] = useState(readRecentSearches);
+  const recognitionRef = useRef(null);
+  const isSpeechSupported = Boolean(getSpeechRecognitionConstructor());
   const isBusy = isLoading || isLocating;
 
   const trimmedCity = city.trim();
@@ -127,15 +169,30 @@ function SearchBox({
   }, [trimmedCity]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        RECENT_SEARCHES_STORAGE_KEY,
-        JSON.stringify(recentSearches)
-      );
-    } catch {
-      // Storage can be unavailable (private mode or quota); keep history in memory.
-    }
-  }, [recentSearches]);
+    const syncRecentSearches = () => {
+      setRecentSearches(readRecentSearches());
+    };
+
+    window.addEventListener(RECENT_SEARCHES_EVENT, syncRecentSearches);
+    return () => {
+      window.removeEventListener(RECENT_SEARCHES_EVENT, syncRecentSearches);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      releaseRecognition(recognition);
+    };
+  }, []);
+
+  const cancelVoiceCapture = useCallback(() => {
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    releaseRecognition(recognition);
+    setIsListening(false);
+  }, []);
 
   const rememberSearch = useCallback((data) => {
     const cityName = data?.city?.trim();
@@ -149,15 +206,26 @@ function SearchBox({
         ? { label, lat: data.lat, lon: data.lon }
         : { label };
 
-    setRecentSearches((previous) => {
-      const withoutDuplicate = previous.filter(
-        (item) => item.label.toLowerCase() !== label.toLowerCase()
+    const latest = readRecentSearches();
+    const withoutDuplicate = latest.filter(
+      (item) => item.label.toLowerCase() !== label.toLowerCase()
+    );
+    const updated = [entry, ...withoutDuplicate].slice(0, MAX_RECENT_SEARCHES);
+
+    try {
+      window.localStorage.setItem(
+        RECENT_SEARCHES_STORAGE_KEY,
+        JSON.stringify(updated)
       );
-      return [entry, ...withoutDuplicate].slice(0, MAX_RECENT_SEARCHES);
-    });
+      window.dispatchEvent(new CustomEvent(RECENT_SEARCHES_EVENT));
+    } catch {
+      // Storage can be unavailable (private mode or quota); keep history in memory.
+    }
+    setRecentSearches(updated);
   }, []);
 
   const fetchAndSubmitWeather = async (target, { allowFuzzyFallback = false } = {}) => {
+    cancelVoiceCapture();
     const labelForError =
       typeof target === 'object' ? target.label || target.name : target;
 
@@ -273,6 +341,109 @@ function SearchBox({
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     );
+  };
+
+  const handleVoiceSearch = () => {
+    if (isBusy) {
+      return;
+    }
+
+    if (isListening || recognitionRef.current) {
+      cancelVoiceCapture();
+      return;
+    }
+
+    const SpeechRecognition = getSpeechRecognitionConstructor();
+    if (!SpeechRecognition) {
+      return;
+    }
+
+    onError?.(null);
+    setHasSubmitted(false);
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript ?? '';
+      const cityQuery = cleanVoiceTranscript(transcript);
+
+      recognitionRef.current = null;
+      releaseRecognition(recognition);
+      setIsListening(false);
+
+      if (cityQuery.length < 2) {
+        onError?.({
+          status: 0,
+          message: "We couldn't catch a city name. Tap the mic and try again.",
+          city: 'voice search',
+        });
+        return;
+      }
+
+      setCity(cityQuery);
+      fetchAndSubmitWeather(cityQuery, { allowFuzzyFallback: true });
+    };
+
+    recognition.onerror = (event) => {
+      recognitionRef.current = null;
+      releaseRecognition(recognition);
+      setIsListening(false);
+
+      if (event.error === 'aborted') {
+        return;
+      }
+      if (event.error === 'no-speech') {
+        onError?.({
+          status: 0,
+          message: "We didn't hear anything. Tap the mic and try again.",
+          city: 'voice search',
+        });
+        return;
+      }
+
+      const messages = {
+        'not-allowed':
+          'Microphone access was denied. Please allow it and try again.',
+        'service-not-allowed':
+          'Voice search is unavailable right now. Please type a city instead.',
+        'audio-capture':
+          'No microphone was found. Please check your device and try again.',
+        network:
+          'Voice search needs a network connection. Please try again.',
+      };
+
+      onError?.({
+        status: 0,
+        message:
+          messages[event.error] ??
+          'Voice search failed. Please try again or type a city.',
+        city: 'voice search',
+      });
+    };
+
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+        setIsListening(false);
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      releaseRecognition(recognition);
+      setIsListening(false);
+    }
   };
 
   const handleInputChange = (_event, newInputValue, reason) => {
@@ -434,7 +605,9 @@ function SearchBox({
             <TextField
               {...params}
               fullWidth
-              placeholder={placeholder}
+              placeholder={
+                isListening ? 'Listening... Speak a city name' : placeholder
+              }
               error={hasError}
               helperText={helperText}
               variant="outlined"
@@ -457,6 +630,38 @@ function SearchBox({
                   endAdornment: (
                     <>
                       {params.slotProps.input.endAdornment}
+                      {isSpeechSupported && (
+                        <InputAdornment position="end" sx={{ ml: 0 }}>
+                          <Tooltip
+                            title={
+                              isListening
+                                ? 'Stop voice search'
+                                : 'Search by voice'
+                            }
+                            arrow
+                            slotProps={SEARCH_TOOLTIP_SLOT_PROPS}
+                          >
+                            <Box component="span" className="voice-search-wrap">
+                              <IconButton
+                                type="button"
+                                className={`voice-search-button${
+                                  isListening ? ' is-listening' : ''
+                                }`}
+                                aria-label={
+                                  isListening
+                                    ? 'Stop voice search'
+                                    : 'Search by voice'
+                                }
+                                aria-pressed={isListening}
+                                onClick={handleVoiceSearch}
+                                disabled={isBusy}
+                              >
+                                <Mic sx={{ fontSize: 20 }} />
+                              </IconButton>
+                            </Box>
+                          </Tooltip>
+                        </InputAdornment>
+                      )}
                       <InputAdornment position="end" sx={{ ml: 0 }}>
                         <Button
                           type="submit"
@@ -466,7 +671,7 @@ function SearchBox({
                           className="search-pill-button"
                           sx={{
                             borderRadius: '999px',
-                            padding: '10px 24px',
+                            padding: compact ? '9px 18px' : '10px 24px',
                             textTransform: 'none',
                             fontWeight: 600,
                             color: '#ffffff',
