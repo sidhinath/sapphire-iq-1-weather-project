@@ -147,6 +147,137 @@
   box-shadow: none;
 }
 
+/* --- Current Location Button (beside the search pill) --- */
+
+.search-pill-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.search-pill-row > .MuiAutocomplete-root {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.geolocate-button-wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.geolocate-button.MuiIconButton-root {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: #E9D5FF;
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(196, 181, 253, 0.25);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.geolocate-button.MuiIconButton-root:hover {
+  color: #ffffff;
+  background: rgba(168, 85, 247, 0.24);
+  border-color: rgba(168, 85, 247, 0.65);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.15),
+    0 0 22px rgba(168, 85, 247, 0.35);
+  transform: translateY(-1px);
+}
+
+.geolocate-button.MuiIconButton-root.Mui-disabled {
+  color: rgba(233, 213, 255, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(196, 181, 253, 0.15);
+  box-shadow: none;
+  transform: none;
+}
+
+/* --- Recent Search History Pills --- */
+
+.search-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 6px;
+}
+
+.search-history-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(196, 181, 253, 0.75);
+  user-select: none;
+}
+
+.search-history-chip.MuiChip-root {
+  height: 26px;
+  max-width: 220px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(237, 233, 254, 0.92);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(196, 181, 253, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.search-history-chip.MuiChip-root .MuiChip-label {
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-history-chip.MuiChip-root:hover {
+  color: #ffffff;
+  background: rgba(168, 85, 247, 0.22);
+  border-color: rgba(168, 85, 247, 0.55);
+}
+
+.search-history-chip.MuiChip-root:active {
+  transform: scale(0.98);
+}
+
+.search-history-chip.MuiChip-root.Mui-disabled {
+  opacity: 0.5;
+  color: rgba(237, 233, 254, 0.7);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(196, 181, 253, 0.12);
+}
+
+@media (max-width: 600px) {
+  .search-pill-row {
+    gap: 8px;
+  }
+
+  .geolocate-button.MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* =========================================================
    Cinematic Live Weather Scene (z-index: 0 inside InfoBox)
    ========================================================= */
