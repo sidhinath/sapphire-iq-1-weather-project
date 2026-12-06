@@ -7,7 +7,7 @@
 ![Web Speech API](https://img.shields.io/badge/Voice-Web_Speech_API-8B5CF6)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-A fast, responsive weather and air quality dashboard built with React, Vite, Material UI, and the OpenWeatherMap REST APIs, featuring hands-free voice search and side-by-side city comparisons.
+A fast, responsive weather and air quality dashboard built with React, Vite, Material UI, and a multi-API pipeline combining **Open-Meteo** (live weather, hourly forecast, and 0–500 US AQI), **OpenStreetMap Nominatim** (phonetic Indian city/town geocoding fallback), **OpenWeatherMap** (geocoding, Sunrise/Sunset, and fallback), and the browser's **Web Speech API**.
 
 **Live Demo:** [sapphire-iq-1-weather-project.vercel.app](https://sapphire-iq-1-weather-project.vercel.app/)
 
@@ -15,43 +15,45 @@ A fast, responsive weather and air quality dashboard built with React, Vite, Mat
 
 ## Problem Statement & Solution
 
-Standard weather apps often feel visually cluttered on wide screens, break abruptly with `404` errors on minor city typos, and hide critical air quality context behind nested menus.
-**Weather Forecast** solves this with a balanced 2-column Dark Purple Bento Glassmorphism dashboard that pairs Damerau-Levenshtein fuzzy spell-correction with hands-free Web Speech voice search.
-Alongside live conditions and timezone-accurate forecasts, it computes a real-time 0–500 US AQI score from PM2.5 data and supports instant side-by-side city comparisons.
+Standard weather apps often feel cluttered on wide screens, fail abruptly with `404` errors on misspelled cities or smaller regional towns, and hide air quality metrics behind secondary screens.
+**Weather Forecast** solves this with a balanced 2-column Dark Purple Bento Glassmorphism dashboard that resolves exact GPS coordinates using Indian-English phonetic spell-correction and OpenStreetMap Nominatim fallback before querying Open-Meteo for phone-grade live weather and 0–500 US AQI readings.
+It also supports hands-free Web Speech voice search, manageable search history pills, and instant side-by-side city comparisons.
 
 ---
 
 ## Key Features
 
 ### Smart Search & Accessibility
-- **Hands-Free Voice City Search (Web Speech API)**: Integrated circular `Mic` button inside the search pill (`window.SpeechRecognition || window.webkitSpeechRecognition`) with a pulsing purple listening state, automatic filler-phrase cleanup (e.g., `"weather in"`, `"show weather for"`), and graceful fallback when unsupported.
-- **Live Autocomplete with Fuzzy Spell-Correction**: Debounced (`350ms`) Material UI `Autocomplete` backed by OpenWeatherMap Direct Geocoding and Damerau-Levenshtein ranking—automatically resolving misspelled queries (e.g., `gaziabad`, `nioda`, `banglore`) with a helpful correction notice.
-- **One-Click GPS Geolocation**: Dedicated frosted-glass location button powered by `navigator.geolocation.getCurrentPosition()` to load live local weather, forecast, and air quality from exact coordinates.
-- **Persistent Recent Search History (`localStorage`)**: Saves the last 5 searched locations (`weather-app.recent-searches`) as clickable glass pills, synced across single-city and comparison search bars.
+- **Phonetic Spell-Correction & Indian Town Resolution**: Normalizes common Indian-English spelling variations (`ee` → `i`, `oo` → `u`, `z` ↔ `j`/`gh`, dropped medial vowels) paired with Damerau-Levenshtein ranking and a keyless **OpenStreetMap Nominatim** geocoding fallback—resolving typos and smaller towns/villages (e.g., `'samsteepur'` → `'Samastipur, IN'`) with a helpful `"matched from"` banner.
+- **Voice City Search (Web Speech API)**: Integrated circular `Mic` button inside the search pill (`window.SpeechRecognition || window.webkitSpeechRecognition`) with a pulsing purple glow, filler-phrase cleanup (e.g., `"weather in"`, `"show weather for"`), and graceful hiding when unsupported.
+- **One-Click GPS Geolocation**: Frosted-glass location button powered by `navigator.geolocation.getCurrentPosition()` for instant local weather, forecast, and AQI lookup, with clear browser-settings guidance when location permission is blocked.
+- **Manageable Recent Search History (`localStorage`)**: Saves the last 5 searched cities (`weather-app.recent-searches`) as clickable glass pills, featuring an individual `×` delete button on each chip (`e.stopPropagation()` so it removes only that city without triggering a search) and a `"Clear"` all button at the end of the `RECENT` row, synced across search bars.
 
 ### Advanced Climate & Air Insights
-- **0–500 Live AQI Calculator**: Converts real-time OpenWeatherMap PM2.5 concentrations into an EPA-interpolated 0–500 US AQI score with colour-coded health category badges (`Good` through `Hazardous`), a gradient scale bar, and PM2.5 / PM10 pollutant breakdown tiles.
-- **Side-by-Side City Comparison Mode**: Header toggle (`Compare Cities`) switches cleanly into a dual-search `1120px` comparison view displaying Temperature, Weather Condition + Icon, Humidity, Wind Speed, and 0–500 AQI for City A vs. City B with subtle winner badges (`Cleaner Air`, `Warmer`, `Breezier`).
-- **3-Hour Forecast Strip**: Fetches the 5-day / 3-hour forecast in parallel with current weather to show the next 4 upcoming intervals with condition icons and temperatures.
-- **Timezone-Adjusted Sunrise & Sunset**: Uses UTC offset math (`timeZone: 'UTC'`) to render each city's true local `hh:mm AM/PM` Sunrise and Sunset times alongside atmospheric Pressure (`hPa`) and Visibility (`km`).
+- **0–500 Live US AQI & PM2.5/PM10 Meter**: Fetches live `us_aqi`, `pm2_5`, and `pm10` directly from the keyless Open-Meteo Air Quality API (with EPA PM2.5 fallback), complete with colour-coded health category badges (`Good` through `Hazardous`) and a 0–500 scale bar.
+- **Side-by-Side City Comparison**: Header toggle (`Compare Cities`) opens a responsive `1120px` dual-search comparison view displaying Temperature, Weather Condition + Icon, Humidity, Wind Speed, and 0–500 AQI for City A vs. City B with subtle winner badges (`Cleaner Air`, `Warmer`, `Breezier`).
+- **Smart Weather & Air Advisory Banner**: Dynamic translucent banner inside the main Bento card surfacing actionable guidance based on live AQI, temperature, and weather conditions.
+- **2×3 Metric Grid, 3-Hour Forecast & Sunrise/Sunset**: Displays Humidity, Wind Speed, Min/Max Temp, Cloudiness (`%`), and Wind Direction (`NW (315°)`) alongside upcoming 3-hour Open-Meteo hourly forecast slots, OpenWeatherMap Sunrise/Sunset times, Surface Pressure (`hPa`), and Visibility (`km`).
 
 ### Modern UI & UX
-- **Dark Purple Bento Glassmorphism UI**: Responsive `1.15fr 1fr` Bento grid (`max-width: 1120px`) crafted with translucent frosted-glass cards, soft violet borders, and crisp typography.
-- **Cinematic Animated Sky Wallpapers**: Pure CSS & SVG live weather scenes inside the hero card—drifting violet clouds and starlight, rotating sunbeams and floating motes, diagonal rain with lightning flashes, and drifting snow with an icy glow.
-- **°C / °F Unit Switcher**: Instant header pill toggle converting temperatures across the single-city dashboard, forecast strip, and side-by-side comparison cards.
-- **Crash-Proof 404 Error Alerts**: Graceful inline Material UI alerts for unrecognized cities, network timeouts, denied mic/location permissions, and missing data.
+- **Dark Purple Bento Glassmorphism UI**: Responsive `1.15fr 1fr` Bento grid (`max-width: 1120px`) with frosted-glass cards, soft violet borders, and mobile-tuned spacing.
+- **Cinematic Animated Sky Wallpapers**: Pure CSS & SVG live weather layers inside the hero card—drifting violet clouds and starlight, rotating sunbeams and motes, diagonal rain with lightning flashes, and drifting snowflakes.
+- **°C / °F Unit Switcher**: Instant header pill toggle converting all temperatures across the single-city dashboard, 3-hour forecast strip, and side-by-side comparison cards.
+- **Crash-Proof 404 Error Alerts**: Graceful inline Material UI alerts for unrecognized locations, denied mic/location permissions, and network timeouts.
 
 ---
 
-## Tech Stack
+## Tech Stack & APIs
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
 | **Framework** | React 19 + Vite 8 | Fast component-based UI and HMR build tooling |
-| **UI Library** | Material UI (`@mui/material`, `@mui/icons-material`) | Accessible `Autocomplete`, switches, alerts, cards, and weather/mic icons |
-| **Styling** | Emotion + Custom CSS (`index.css`, `App.css`) | Dark Purple Bento Glassmorphism, comparison grid, and animated sky scenes |
-| **Weather & AQI Data** | OpenWeatherMap REST APIs | Current weather, 5-day / 3-hour forecast, Direct Geocoding, and Air Pollution API |
-| **Browser APIs** | Web Speech API, Geolocation API, `localStorage` | Hands-free voice search, one-click GPS lookup, and persistent search history |
+| **UI Library** | Material UI (`@mui/material`, `@mui/icons-material`) | Accessible `Autocomplete`, switches, chips, alerts, cards, and icons |
+| **Styling** | Emotion + Custom CSS (`index.css`, `App.css`) | Dark Purple Bento Glassmorphism, comparison grid, mobile polish & sky animations |
+| **Primary Weather & AQI** | **Open-Meteo API** (`forecast` & `air-quality`) | Keyless, high-precision real-time weather, hourly forecast, and live `us_aqi`, `pm2_5`, `pm10` |
+| **Geocoding Fallback** | **OpenStreetMap Nominatim API** | Keyless phonetic Indian city, town, and village coordinate resolution |
+| **Weather Companion & Fallback** | **OpenWeatherMap API** | Direct Geocoding, Sunrise/Sunset timestamps, GPS city naming, and resilient fallback |
+| **Browser APIs** | **Web Speech API**, Geolocation API, `localStorage` | Hands-free voice search, GPS location lookup, and manageable search history |
 | **Code Quality** | `oxlint` | Fast static linting with zero-warning verification |
 
 ---
@@ -65,13 +67,13 @@ speahire iq/
 ├── src/
 │   ├── components/
 │   │   ├── WeatherApp.jsx       # Root container (unit switch, Compare Cities mode, Bento grid, alerts)
-│   │   ├── SearchBox.jsx        # Pill Autocomplete search, Web Speech voice search, GPS & recent history
-│   │   ├── InfoBox.jsx          # Main Bento weather card, animated WeatherScene & 2x2 metric tiles
+│   │   ├── SearchBox.jsx        # Pill Autocomplete, Voice Search, GPS & manageable Recent History
+│   │   ├── InfoBox.jsx          # Hero Bento card, WeatherScene, Advisory Banner & 2x3 metric tiles
 │   │   ├── CompanionPanel.jsx   # Right-column 3-hour forecast strip, AQI card & Sun & Atmosphere card
 │   │   └── AirQualityCard.jsx   # 0–500 US AQI gauge, health badge & PM2.5 / PM10 tiles
 │   ├── utils/
-│   │   ├── weatherApi.js        # Weather, forecast, air pollution, geocoding, Levenshtein & UTC helpers
-│   │   ├── airQuality.js        # EPA PM2.5 → 0–500 US AQI linear interpolation & category bands
+│   │   ├── weatherApi.js        # Open-Meteo, Nominatim & OpenWeatherMap clients, phonetics & UTC helpers
+│   │   ├── airQuality.js        # Live us_aqi resolver, EPA PM2.5 interpolation & AQI category bands
 │   │   ├── voiceSearch.js       # SpeechRecognition detection & spoken transcript cleanup
 │   │   └── weatherTheme.jsx     # Shared hero temperature gradients & weather icon aura themes
 │   ├── App.css                  # Bento layout, glassmorphism, voice pulse, comparison & sky animations
