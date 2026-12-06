@@ -231,32 +231,28 @@ function SearchBox({
 
     onError?.(null);
     setIsLoading(true);
-    let [result, forecast] = await Promise.all([
-      getWeatherInfo(target),
-      getForecastInfo(target),
-    ]);
-    let correctedFrom = '';
-
-    // Auto-resolve misspelled direct submissions via fuzzy Geocoding fallback on 404
-    if (result.status === 404 && allowFuzzyFallback && typeof target === 'string') {
-      const fuzzyMatches = await getCitySuggestions(target);
-      if (fuzzyMatches.length > 0) {
-        const bestMatch = fuzzyMatches[0];
-        const [fallbackResult, fallbackForecast] = await Promise.all([
-          getWeatherInfo(bestMatch),
-          getForecastInfo(bestMatch),
-        ]);
-        if (fallbackResult.data) {
-          result = fallbackResult;
-          forecast = fallbackForecast;
-          if (
-            fallbackResult.data.city?.toLowerCase() !== target.trim().toLowerCase()
-          ) {
-            correctedFrom = target.trim();
-          }
-        }
-      }
+    const result = await getWeatherInfo(target);
+    let forecast = Array.isArray(result.data?.forecast)
+      ? result.data.forecast
+      : [];
+    if (result.data && forecast.length === 0) {
+      forecast = await getForecastInfo({
+        label: result.data.city,
+        name: result.data.city,
+        country: result.data.country,
+        lat: result.data.lat,
+        lon: result.data.lon,
+      });
     }
+
+    const correctedFrom =
+      allowFuzzyFallback && typeof target === 'string'
+        ? result.correctedFrom ||
+          (result.data?.city &&
+          result.data.city.toLowerCase() !== target.trim().toLowerCase()
+            ? target.trim()
+            : '')
+        : '';
 
     setIsLoading(false);
 

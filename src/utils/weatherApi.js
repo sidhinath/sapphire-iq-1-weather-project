@@ -4,6 +4,52 @@ const AIR_POLLUTION_API_URL =
   'https://api.openweathermap.org/data/2.5/air_pollution';
 const GEO_API_URL = 'https://api.openweathermap.org/geo/1.0/direct';
 const NOMINATIM_API_URL = 'https://nominatim.openstreetmap.org/search';
+const OPEN_METEO_WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
+const OPEN_METEO_AQI_URL =
+  'https://air-quality-api.open-meteo.com/v1/air-quality';
+
+const WMO_WEATHER_CODES = {
+  0: { weather: 'clear sky', weatherMain: 'Clear' },
+  1: { weather: 'mainly clear', weatherMain: 'Clear' },
+  2: { weather: 'partly cloudy', weatherMain: 'Clouds' },
+  3: { weather: 'overcast', weatherMain: 'Clouds' },
+  45: { weather: 'fog', weatherMain: 'Fog' },
+  48: { weather: 'depositing rime fog', weatherMain: 'Fog' },
+  51: { weather: 'light drizzle', weatherMain: 'Drizzle' },
+  53: { weather: 'moderate drizzle', weatherMain: 'Drizzle' },
+  55: { weather: 'dense drizzle', weatherMain: 'Drizzle' },
+  56: { weather: 'light freezing drizzle', weatherMain: 'Drizzle' },
+  57: { weather: 'dense freezing drizzle', weatherMain: 'Drizzle' },
+  61: { weather: 'light rain', weatherMain: 'Rain' },
+  63: { weather: 'moderate rain', weatherMain: 'Rain' },
+  65: { weather: 'heavy rain', weatherMain: 'Rain' },
+  66: { weather: 'light freezing rain', weatherMain: 'Rain' },
+  67: { weather: 'heavy freezing rain', weatherMain: 'Rain' },
+  71: { weather: 'light snow', weatherMain: 'Snow' },
+  73: { weather: 'moderate snow', weatherMain: 'Snow' },
+  75: { weather: 'heavy snow', weatherMain: 'Snow' },
+  77: { weather: 'snow grains', weatherMain: 'Snow' },
+  80: { weather: 'slight rain showers', weatherMain: 'Rain' },
+  81: { weather: 'moderate rain showers', weatherMain: 'Rain' },
+  82: { weather: 'violent rain showers', weatherMain: 'Rain' },
+  85: { weather: 'slight snow showers', weatherMain: 'Snow' },
+  86: { weather: 'heavy snow showers', weatherMain: 'Snow' },
+  95: { weather: 'thunderstorm', weatherMain: 'Thunderstorm' },
+  96: { weather: 'thunderstorm with slight hail', weatherMain: 'Thunderstorm' },
+  99: { weather: 'thunderstorm with heavy hail', weatherMain: 'Thunderstorm' },
+};
+
+export const mapWmoWeatherCode = (code) => {
+  if (typeof code !== 'number' || !Number.isFinite(code)) {
+    return { weather: 'clear sky', weatherMain: 'Clear' };
+  }
+  return (
+    WMO_WEATHER_CODES[code] ?? {
+      weather: 'partly cloudy',
+      weatherMain: 'Clouds',
+    }
+  );
+};
 
 const COMPASS_DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -273,11 +319,16 @@ const NOMINATIM_SETTLEMENT_TYPES = new Set([
 ]);
 
 const fetchNominatimSuggestions = async (query, signal) => {
+  const headers = { Accept: 'application/json' };
+  if (typeof window === 'undefined') {
+    headers['User-Agent'] = 'WeatherForecastApp/1.0';
+  }
+
   const response = await fetch(
     `${NOMINATIM_API_URL}?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`,
     {
       signal,
-      headers: { Accept: 'application/json' },
+      headers,
     }
   );
 
@@ -333,7 +384,7 @@ const fetchNominatimSuggestions = async (query, signal) => {
 
 const fetchGeoDirect = async (query, limit, apiKey, signal) => {
   const response = await fetch(
-    `${GEO_API_URL}?q=${encodeURIComponent(query)}&limit=${limit}&appid=${apiKey}`,
+    `${GEO_API_URL}?q=${encodeURIComponent(query)}&limit=${limit}&appid=${apiKey}&_t=${Date.now()}`,
     { signal }
   );
 
@@ -394,7 +445,7 @@ const buildLocationQueryParams = (cityOrLocation) => {
  * and queries OpenStreetMap Nominatim when OpenWeatherMap returns no matches.
  */
 export const getCitySuggestions = async (query, signal) => {
-  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  const apiKey = import.meta.env?.VITE_WEATHER_API_KEY;
   const trimmed = query?.trim() ?? '';
   if (!trimmed) {
     return [];
@@ -494,67 +545,321 @@ export const getCitySuggestions = async (query, signal) => {
 };
 
 /**
- * Fetch current weather metrics by city name string or { lat, lon, label } object.
+ * Resolve any city string or location object into exact GPS coordinates { lat, lon, name, country }.
+ */
+export const resolveLocationCoordinates = async (cityOrLocation, signal) => {
+  if (
+    typeof cityOrLocation === 'object' &&
+    cityOrLocation !== null &&
+    Number.isFinite(Number(cityOrLocation.lat)) &&
+    Number.isFinite(Number(cityOrLocation.lon))
+  ) {
+    return {
+      location: {
+        ...cityOrLocation,
+        lat: Number(cityOrLocation.lat),
+        lon: Number(cityOrLocation.lon),
+      },
+      correctedFrom: '',
+    };
+  }
+
+  const query = String(cityOrLocation ?? '').trim();
+  if (!query) {
+    return { location: null, correctedFrom: '' };
+  }
+
+  const suggestions = await getCitySuggestions(query, signal);
+  if (suggestions.length > 0) {
+    const bestMatch = suggestions[0];
+    const correctedFrom =
+      bestMatch.name?.toLowerCase() !== query.toLowerCase() ? query : '';
+    return { location: bestMatch, correctedFrom };
+  }
+
+  return { location: null, correctedFrom: '' };
+};
+
+const extractOpenMeteoForecast = (openMeteoData, timezoneOffsetSeconds) => {
+  const hourly = openMeteoData?.hourly;
+  const times = Array.isArray(hourly?.time) ? hourly.time : [];
+  const temps = Array.isArray(hourly?.temperature_2m)
+    ? hourly.temperature_2m
+    : [];
+  const codes = Array.isArray(hourly?.weather_code) ? hourly.weather_code : [];
+
+  if (times.length === 0) {
+    return [];
+  }
+
+  const currentUnix =
+    typeof openMeteoData?.current?.time === 'number'
+      ? openMeteoData.current.time
+      : Math.floor(Date.now() / 1000);
+
+  let startIndex = times.findIndex((t) => t > currentUnix);
+  if (startIndex === -1) {
+    startIndex = 0;
+  }
+
+  const slots = [];
+  for (
+    let idx = startIndex;
+    idx < times.length && slots.length < 4;
+    idx += 3
+  ) {
+    const dt = times[idx];
+    const condition = mapWmoWeatherCode(codes[idx]);
+    slots.push({
+      dt,
+      timeLabel: formatCityTime(dt, timezoneOffsetSeconds, {
+        includeMinutes: false,
+      }),
+      temp: temps[idx],
+      weather: condition.weather,
+      weatherMain: condition.weatherMain,
+    });
+  }
+
+  return slots;
+};
+
+const fetchOpenMeteoWeather = async (lat, lon) => {
+  const url = `${OPEN_METEO_WEATHER_URL}?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,visibility&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&wind_speed_unit=ms&timezone=auto&timeformat=unixtime&_t=${Date.now()}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Open-Meteo weather request failed (${response.status}).`);
+  }
+  const data = await response.json();
+  if (!data?.current) {
+    throw new Error('Open-Meteo returned no current weather data.');
+  }
+  return data;
+};
+
+const fetchOpenWeatherCurrent = async (queryParams, apiKey) => {
+  if (!apiKey) {
+    return null;
+  }
+  const response = await fetch(
+    `${WEATHER_API_URL}?${queryParams}&appid=${apiKey}&units=metric&_t=${Date.now()}`
+  );
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const apiError = new Error(
+      errorData.message || `Weather API request failed (${response.status}).`
+    );
+    apiError.status = response.status;
+    throw apiError;
+  }
+  return response.json();
+};
+
+/**
+ * Fetch high-precision current weather + hourly forecast via Open-Meteo using exact GPS coordinates,
+ * paired with OpenWeatherMap for Sunrise/Sunset, reverse city metadata, and fallback resilience.
  */
 export const getWeatherInfo = async (cityOrLocation) => {
-  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
-  const { queryParams, displayName } = buildLocationQueryParams(cityOrLocation);
+  const apiKey = import.meta.env?.VITE_WEATHER_API_KEY;
+  const rawDisplay =
+    typeof cityOrLocation === 'object' && cityOrLocation !== null
+      ? cityOrLocation.label || cityOrLocation.name || 'selected city'
+      : String(cityOrLocation ?? '').trim();
 
   try {
-    if (!apiKey) {
-      throw new Error('Missing VITE_WEATHER_API_KEY environment variable.');
+    const { location: resolved, correctedFrom } =
+      await resolveLocationCoordinates(cityOrLocation);
+
+    const hasResolvedCoords =
+      resolved && Number.isFinite(resolved.lat) && Number.isFinite(resolved.lon);
+
+    if (!hasResolvedCoords) {
+      // Last-chance direct OpenWeatherMap lookup if geocoders returned nothing
+      if (apiKey && rawDisplay) {
+        try {
+          const owmDirect = await fetchOpenWeatherCurrent(
+            `q=${encodeURIComponent(rawDisplay)}`,
+            apiKey
+          );
+          if (owmDirect?.coord) {
+            const directLat = owmDirect.coord.lat;
+            const directLon = owmDirect.coord.lon;
+            const openMeteoDirect = await fetchOpenMeteoWeather(
+              directLat,
+              directLon
+            ).catch(() => null);
+
+            if (openMeteoDirect) {
+              const current = openMeteoDirect.current;
+              const daily = openMeteoDirect.daily ?? {};
+              const timezone =
+                openMeteoDirect.utc_offset_seconds ?? owmDirect.timezone ?? 0;
+              const condition = mapWmoWeatherCode(current.weather_code);
+              const visibilityMeters = current.visibility;
+              const visibilityKm =
+                typeof visibilityMeters === 'number' &&
+                Number.isFinite(visibilityMeters)
+                  ? Number((visibilityMeters / 1000).toFixed(1))
+                  : null;
+
+              return {
+                status: 200,
+                error: null,
+                correctedFrom: '',
+                data: {
+                  city: owmDirect.name || rawDisplay,
+                  country: owmDirect.sys?.country ?? '',
+                  sunrise: owmDirect.sys?.sunrise ?? daily.sunrise?.[0],
+                  sunset: owmDirect.sys?.sunset ?? daily.sunset?.[0],
+                  timezone,
+                  temp: current.temperature_2m,
+                  tempMin: daily.temperature_2m_min?.[0] ?? owmDirect.main?.temp_min,
+                  tempMax: daily.temperature_2m_max?.[0] ?? owmDirect.main?.temp_max,
+                  humidity: current.relative_humidity_2m,
+                  feelsLike: current.apparent_temperature,
+                  pressure:
+                    typeof current.surface_pressure === 'number' &&
+                    Number.isFinite(current.surface_pressure)
+                      ? Math.round(current.surface_pressure)
+                      : owmDirect.main?.pressure,
+                  visibility: visibilityMeters,
+                  visibilityKm,
+                  weather: condition.weather,
+                  weatherMain: condition.weatherMain,
+                  windSpeed: current.wind_speed_10m,
+                  windDeg: current.wind_direction_10m,
+                  clouds: current.cloud_cover,
+                  lat: directLat,
+                  lon: directLon,
+                  forecast: extractOpenMeteoForecast(openMeteoDirect, timezone),
+                },
+              };
+            }
+          }
+        } catch (err) {
+          if (err.status !== 404) {
+            throw err;
+          }
+        }
+      }
+
+      return {
+        status: 404,
+        error: `404 City Not Found: "${rawDisplay}" could not be located. Please verify the city name.`,
+        data: null,
+      };
     }
 
-    const response = await fetch(
-      `${WEATHER_API_URL}?${queryParams}&appid=${apiKey}&units=metric`
-    );
+    const { lat, lon } = resolved;
+    const coordQuery = `lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const message =
-        response.status === 404
-          ? `404 City Not Found: "${displayName}" could not be located. Please verify the city name.`
-          : errorData.message || `Weather API request failed (${response.status}).`;
+    const [openMeteoResult, owmResult] = await Promise.allSettled([
+      fetchOpenMeteoWeather(lat, lon),
+      fetchOpenWeatherCurrent(coordQuery, apiKey),
+    ]);
 
-      const apiError = new Error(message);
-      apiError.status = response.status;
-      throw apiError;
+    const openMeteo =
+      openMeteoResult.status === 'fulfilled' ? openMeteoResult.value : null;
+    const owm = owmResult.status === 'fulfilled' ? owmResult.value : null;
+
+    if (!openMeteo && !owm) {
+      throw (
+        openMeteoResult.reason ||
+        owmResult.reason ||
+        new Error('Unable to fetch weather data for this location.')
+      );
     }
 
-    const jsonResponse = await response.json();
+    const isGpsLookup =
+      !resolved.name || resolved.label === 'My Current Location';
+    const cityName = isGpsLookup
+      ? owm?.name || resolved.name || 'Current Location'
+      : resolved.name || owm?.name || '';
+    const countryCode = isGpsLookup
+      ? owm?.sys?.country ?? resolved.country ?? ''
+      : resolved.country || owm?.sys?.country || '';
 
-    const fallbackName =
-      typeof cityOrLocation === 'object' && cityOrLocation !== null
-        ? cityOrLocation.name || ''
-        : '';
-    const fallbackCountry =
-      typeof cityOrLocation === 'object' && cityOrLocation !== null
-        ? cityOrLocation.country || ''
-        : '';
+    if (openMeteo) {
+      const current = openMeteo.current;
+      const daily = openMeteo.daily ?? {};
+      const timezone =
+        openMeteo.utc_offset_seconds ?? owm?.timezone ?? 0;
+      const condition = mapWmoWeatherCode(current.weather_code);
+      const visibilityMeters =
+        typeof current.visibility === 'number' &&
+        Number.isFinite(current.visibility)
+          ? current.visibility
+          : owm?.visibility;
+      const visibilityKm =
+        typeof visibilityMeters === 'number' &&
+        Number.isFinite(visibilityMeters)
+          ? Number((visibilityMeters / 1000).toFixed(1))
+          : null;
 
+      return {
+        status: 200,
+        error: null,
+        correctedFrom,
+        data: {
+          city: cityName,
+          country: countryCode,
+          sunrise: owm?.sys?.sunrise ?? daily.sunrise?.[0],
+          sunset: owm?.sys?.sunset ?? daily.sunset?.[0],
+          timezone,
+          temp: current.temperature_2m,
+          tempMin: daily.temperature_2m_min?.[0] ?? owm?.main?.temp_min,
+          tempMax: daily.temperature_2m_max?.[0] ?? owm?.main?.temp_max,
+          humidity: current.relative_humidity_2m,
+          feelsLike: current.apparent_temperature,
+          pressure:
+            typeof current.surface_pressure === 'number' &&
+            Number.isFinite(current.surface_pressure)
+              ? Math.round(current.surface_pressure)
+              : owm?.main?.pressure,
+          visibility: visibilityMeters,
+          visibilityKm,
+          weather: condition.weather,
+          weatherMain: condition.weatherMain,
+          windSpeed: current.wind_speed_10m,
+          windDeg: current.wind_direction_10m,
+          clouds: current.cloud_cover,
+          lat,
+          lon,
+          forecast: extractOpenMeteoForecast(openMeteo, timezone),
+        },
+      };
+    }
+
+    // Fallback to OpenWeatherMap payload if Open-Meteo is unavailable
+    const owmVisMeters = owm.visibility;
     return {
-      status: response.status,
+      status: 200,
       error: null,
+      correctedFrom,
       data: {
-        city: jsonResponse.name || fallbackName,
-        country: jsonResponse.sys?.country ?? fallbackCountry,
-        sunrise: jsonResponse.sys?.sunrise,
-        sunset: jsonResponse.sys?.sunset,
-        timezone: jsonResponse.timezone ?? 0,
-        temp: jsonResponse.main?.temp,
-        tempMin: jsonResponse.main?.temp_min,
-        tempMax: jsonResponse.main?.temp_max,
-        humidity: jsonResponse.main?.humidity,
-        feelsLike: jsonResponse.main?.feels_like,
-        pressure: jsonResponse.main?.pressure,
-        visibility: jsonResponse.visibility,
-        weather: jsonResponse.weather?.[0]?.description ?? '',
-        weatherMain: jsonResponse.weather?.[0]?.main ?? '',
-        windSpeed: jsonResponse.wind?.speed,
-        windDeg: jsonResponse.wind?.deg,
-        clouds: jsonResponse.clouds?.all,
-        lat: jsonResponse.coord?.lat,
-        lon: jsonResponse.coord?.lon,
+        city: owm.name || cityName,
+        country: owm.sys?.country ?? countryCode,
+        sunrise: owm.sys?.sunrise,
+        sunset: owm.sys?.sunset,
+        timezone: owm.timezone ?? 0,
+        temp: owm.main?.temp,
+        tempMin: owm.main?.temp_min,
+        tempMax: owm.main?.temp_max,
+        humidity: owm.main?.humidity,
+        feelsLike: owm.main?.feels_like,
+        pressure: owm.main?.pressure,
+        visibility: owmVisMeters,
+        visibilityKm:
+          typeof owmVisMeters === 'number' && Number.isFinite(owmVisMeters)
+            ? Number((owmVisMeters / 1000).toFixed(1))
+            : null,
+        weather: owm.weather?.[0]?.description ?? '',
+        weatherMain: owm.weather?.[0]?.main ?? '',
+        windSpeed: owm.wind?.speed,
+        windDeg: owm.wind?.deg,
+        clouds: owm.clouds?.all,
+        lat: owm.coord?.lat ?? lat,
+        lon: owm.coord?.lon ?? lon,
       },
     };
   } catch (error) {
@@ -570,19 +875,39 @@ export const getWeatherInfo = async (cityOrLocation) => {
 };
 
 /**
- * Fetch the next 4 upcoming 3-hour forecast slots from OpenWeatherMap 5-day/3-hour API.
+ * Fetch the next 4 upcoming 3-hour forecast slots from Open-Meteo hourly API,
+ * falling back to OpenWeatherMap 5-day/3-hour API if needed.
  */
 export const getForecastInfo = async (cityOrLocation) => {
-  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
-  if (!apiKey) {
-    return [];
-  }
-
-  const { queryParams } = buildLocationQueryParams(cityOrLocation);
-
   try {
+    const { location: resolved } =
+      await resolveLocationCoordinates(cityOrLocation);
+
+    if (
+      resolved &&
+      Number.isFinite(resolved.lat) &&
+      Number.isFinite(resolved.lon)
+    ) {
+      const openMeteo = await fetchOpenMeteoWeather(
+        resolved.lat,
+        resolved.lon
+      ).catch(() => null);
+      if (openMeteo) {
+        const timezone = openMeteo.utc_offset_seconds ?? 0;
+        return extractOpenMeteoForecast(openMeteo, timezone);
+      }
+    }
+
+    const apiKey = import.meta.env?.VITE_WEATHER_API_KEY;
+    if (!apiKey) {
+      return [];
+    }
+
+    const { queryParams } = buildLocationQueryParams(
+      resolved ?? cityOrLocation
+    );
     const response = await fetch(
-      `${FORECAST_API_URL}?${queryParams}&units=metric&appid=${apiKey}`
+      `${FORECAST_API_URL}?${queryParams}&units=metric&appid=${apiKey}&_t=${Date.now()}`
     );
 
     if (!response.ok) {
@@ -607,19 +932,18 @@ export const getForecastInfo = async (cityOrLocation) => {
 };
 
 /**
- * Fetch current pollutant concentrations for a coordinate pair from the
- * OpenWeatherMap Air Pollution API. The dashboard derives the 0–500 US AQI
- * from `pm2_5` via calculateAQI(); `owmAqi` is the API's own 1–5 index.
+ * Fetch live US AQI, PM2.5, and PM10 directly from the keyless Open-Meteo Air Quality API,
+ * with OpenWeatherMap Air Pollution API as a fallback.
  */
 export const getAirQualityInfo = async (lat, lon) => {
-  const apiKey = import.meta.env.VITE_WEATHER_API_KEY;
+  const apiKey = import.meta.env?.VITE_WEATHER_API_KEY;
   const hasCoords =
     typeof lat === 'number' &&
     Number.isFinite(lat) &&
     typeof lon === 'number' &&
     Number.isFinite(lon);
 
-  if (!apiKey || !hasCoords) {
+  if (!hasCoords) {
     return {
       status: 0,
       error: 'Air quality data is unavailable for this location.',
@@ -628,8 +952,40 @@ export const getAirQualityInfo = async (lat, lon) => {
   }
 
   try {
+    const omResponse = await fetch(
+      `${OPEN_METEO_AQI_URL}?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=us_aqi,pm2_5,pm10&_t=${Date.now()}`
+    );
+
+    if (omResponse.ok) {
+      const omJson = await omResponse.json();
+      const current = omJson?.current;
+      if (
+        current &&
+        (Number.isFinite(current.us_aqi) || Number.isFinite(current.pm2_5))
+      ) {
+        return {
+          status: omResponse.status,
+          error: null,
+          data: {
+            us_aqi: current.us_aqi ?? null,
+            pm2_5: current.pm2_5 ?? null,
+            pm10: current.pm10 ?? null,
+            dt: current.time ?? null,
+          },
+        };
+      }
+    }
+
+    if (!apiKey) {
+      return {
+        status: omResponse.status,
+        error: 'No air quality data returned for this location.',
+        data: null,
+      };
+    }
+
     const response = await fetch(
-      `${AIR_POLLUTION_API_URL}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&appid=${apiKey}`
+      `${AIR_POLLUTION_API_URL}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&appid=${apiKey}&_t=${Date.now()}`
     );
 
     if (!response.ok) {

@@ -3,8 +3,8 @@ import AirRoundedIcon from '@mui/icons-material/AirRounded';
 import {
   AQI_GRADIENT,
   AQI_MAX,
-  calculateAQI,
   getAQICategory,
+  resolveAQIScore,
 } from '../utils/airQuality';
 import '../App.css';
 
@@ -14,7 +14,7 @@ const formatPollutant = (value) =>
     : '--';
 
 function AirQualityCard({ airQuality, isLoading = false }) {
-  const aqi = calculateAQI(airQuality?.pm2_5);
+  const aqi = resolveAQIScore(airQuality);
   const category = getAQICategory(aqi);
   const hasData = aqi !== null && category !== null;
   const showReadings = isLoading || hasData;

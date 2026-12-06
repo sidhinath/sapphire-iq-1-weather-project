@@ -102,6 +102,20 @@ export const calculateAQI = (pm25) => {
 };
 
 /**
+ * Prefer live `us_aqi` directly from Open-Meteo Air Quality when available,
+ * falling back to EPA PM2.5 linear interpolation otherwise.
+ */
+export const resolveAQIScore = (airQuality) => {
+  if (
+    typeof airQuality?.us_aqi === 'number' &&
+    Number.isFinite(airQuality.us_aqi)
+  ) {
+    return Math.min(AQI_MAX, Math.max(0, Math.round(airQuality.us_aqi)));
+  }
+  return calculateAQI(airQuality?.pm2_5);
+};
+
+/**
  * Look up the colour/label band for a 0–500 AQI value.
  */
 export const getAQICategory = (aqi) => {

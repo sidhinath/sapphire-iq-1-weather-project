@@ -7,7 +7,7 @@ import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
 import '../App.css';
-import { calculateAQI } from '../utils/airQuality';
+import { resolveAQIScore } from '../utils/airQuality';
 import { formatTemp, formatWindDirection } from '../utils/weatherApi';
 import { getHeroTempStyle, getWeatherTheme } from '../utils/weatherTheme';
 
@@ -239,7 +239,7 @@ function InfoBox({ weatherInfo, unit = 'C', airQuality = null }) {
   const heroTempStyle = getHeroTempStyle(temp);
   const visuals = getWeatherTheme({ temp, weather, weatherMain });
   const locationLabel = country ? `${city}, ${country}` : city;
-  const aqi = calculateAQI(airQuality?.pm2_5);
+  const aqi = resolveAQIScore(airQuality);
   const advisory = getSmartAdvisory({ aqi, temp, weather, weatherMain });
 
   const bentoMetrics = [

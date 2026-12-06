@@ -22,8 +22,8 @@ import { getHeroTempStyle, getWeatherTheme } from '../utils/weatherTheme';
 import {
   AQI_GRADIENT,
   AQI_MAX,
-  calculateAQI,
   getAQICategory,
+  resolveAQIScore,
 } from '../utils/airQuality';
 import {
   formatTemp,
@@ -62,8 +62,8 @@ const computeComparisonWinners = (slotA, slotB) => {
   }
 
   let cleanerAir = null;
-  const aqiA = calculateAQI(slotA?.airQuality?.pm2_5);
-  const aqiB = calculateAQI(slotB?.airQuality?.pm2_5);
+  const aqiA = resolveAQIScore(slotA?.airQuality);
+  const aqiB = resolveAQIScore(slotB?.airQuality);
   if (aqiA !== null && aqiB !== null && aqiA !== aqiB) {
     cleanerAir = aqiA < aqiB ? 'A' : 'B';
   }
@@ -127,7 +127,7 @@ function CompareCityCard({ slotKey, slot, unit, winners }) {
   const heroTempStyle = getHeroTempStyle(temp);
   const visuals = getWeatherTheme({ temp, weather, weatherMain });
 
-  const aqi = calculateAQI(slot.airQuality?.pm2_5);
+  const aqi = resolveAQIScore(slot.airQuality);
   const aqiCategory = getAQICategory(aqi);
   const hasAqi = aqi !== null && aqiCategory !== null;
   const aqiPosition = hasAqi
@@ -570,15 +570,24 @@ function WeatherApp() {
     let isMounted = true;
 
     const loadDefaultCity = async () => {
-      const [result, defaultForecast] = await Promise.all([
-        getWeatherInfo(DEFAULT_CITY),
-        getForecastInfo(DEFAULT_CITY),
-      ]);
+      const result = await getWeatherInfo(DEFAULT_CITY);
       if (!isMounted) {
         return;
       }
 
       if (result.data) {
+        const defaultForecast =
+          Array.isArray(result.data.forecast) && result.data.forecast.length > 0
+            ? result.data.forecast
+            : await getForecastInfo({
+                name: result.data.city,
+                country: result.data.country,
+                lat: result.data.lat,
+                lon: result.data.lon,
+              });
+        if (!isMounted) {
+          return;
+        }
         updateInfo(result.data, { forecast: defaultForecast });
       } else {
         setApiError({

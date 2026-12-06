@@ -49,12 +49,15 @@ function CompanionPanel({
     return null;
   }
 
-  const { sunrise, sunset, timezone, pressure, visibility } = weatherInfo;
+  const { sunrise, sunset, timezone, pressure, visibility, visibilityKm: rawVisKm } =
+    weatherInfo;
 
   const visibilityKm =
-    typeof visibility === 'number' && !Number.isNaN(visibility)
-      ? `${(visibility / 1000).toFixed(1)} km`
-      : '--';
+    typeof rawVisKm === 'number' && !Number.isNaN(rawVisKm)
+      ? `${rawVisKm.toFixed(1)} km`
+      : typeof visibility === 'number' && !Number.isNaN(visibility)
+        ? `${(visibility / 1000).toFixed(1)} km`
+        : '--';
 
   const atmosphereTiles = [
     {
