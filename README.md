@@ -1,7 +1,7 @@
 # Weather Forecast — Real-Time Climate & Air Quality Dashboard
 
 **Student:** Sidhinath Kumar | **Domain:** Frontend  
-**Live link:** https://vercel.app
+**Live link:** https://sapphire-iq-1-weather-project.vercel.app/
 
 ## 1. Overview
 A fast, responsive weather and air quality dashboard built for everyday users to check real-time weather, hourly forecasts, and 0–500 US AQI levels. It solves cluttered layouts and 404 search failures on misspelled or smaller Indian towns using phonetic spell-correction and a multi-API fallback pipeline.
